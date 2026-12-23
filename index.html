@@ -1,0 +1,2392 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Input sản lượng hàng ngày &amp; Báo cáo tự động (ASSY / AUTO)</title>
+<style>
+  :root {
+    --bg: #f6f8fa;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text: #1e293b;
+    --muted: #64748b;
+    --primary: #18181b;
+    --blue: #2563eb;
+    --zalo: #0068ff;
+    --green: #16a34a;
+    --green-soft: #dcfce7;
+    --green-txt: #15803d;
+    --red: #dc2626;
+    --red-soft: #fff1f2;
+    --red-txt: #b91c1c;
+    --amber-soft: #fef9c3;
+    --amber-txt: #92400e;
+    --purple-soft: #f3e8ff;
+    --purple-txt: #6b21a8;
+    --sidebar-w: 54px;
+    /* Classic report table colors */
+    --rpt-green: #d9f2d0;
+    --rpt-orange: #fed7aa;
+    --rpt-yellow: #fff2cc;
+    --rpt-red: #fecaca;
+    --rpt-total: #e2efda;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Arial, sans-serif;
+    background: var(--bg); color: var(--text); font-size: 13px;
+  }
+
+  /* ===== NEXT.ERP SHELL ===== */
+  .app-shell { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: var(--sidebar-w); flex-shrink: 0;
+    background: #fff; border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 10px 0; gap: 6px;
+    position: sticky; top: 0; height: 100vh; z-index: 60;
+  }
+  .sb-logo {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: #334155; color: #fff; font-weight: 800; font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 10px; letter-spacing: -0.5px; cursor: pointer;
+    box-shadow: 0 2px 5px rgba(15,23,42,0.18);
+  }
+  .sb-btn {
+    width: 38px; height: 38px; border-radius: 9px;
+    border: none; background: transparent; color: #64748b;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-size: 17px; position: relative; transition: all 0.14s;
+  }
+  .sb-btn:hover { background: #f1f5f9; color: #0f172a; }
+  .sb-btn.active { background: #eef2ff; color: #1d4ed8; box-shadow: inset 3px 0 0 #1d4ed8; }
+  .sb-btn .sb-dot {
+    position: absolute; top: 5px; right: 5px; min-width: 8px; height: 8px;
+    border-radius: 99px; background: #f59e0b; border: 1.5px solid #fff;
+  }
+  .sb-spacer { flex: 1; }
+  .sb-btn::after {
+    content: attr(data-tip);
+    position: absolute; left: 48px; top: 50%; transform: translateY(-50%);
+    background: #0f172a; color: #fff; font-size: 11px; font-weight: 600;
+    padding: 4px 8px; border-radius: 5px; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: opacity 0.12s; z-index: 99;
+  }
+  .sb-btn:hover::after { opacity: 1; }
+
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+  /* ===== TOP BAR (Frappe / next.erp clean white bar) ===== */
+  .topbar {
+    background: #fff; border-bottom: 1px solid var(--border);
+    padding: 8px 18px; min-height: 50px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    position: sticky; top: 0; z-index: 40;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .topbar-left img { height: 24px; width: auto; }
+  .page-title { font-size: 16px; font-weight: 700; color: #0f172a; margin: 0; letter-spacing: -0.2px; }
+  .topbar-nav {
+    display: flex; gap: 2px; background: #f1f5f9; padding: 3px; border-radius: 8px;
+  }
+  .nav-pill {
+    border: none; background: transparent; padding: 5px 10px; border-radius: 6px;
+    font-size: 12px; font-weight: 600; color: #475569; cursor: pointer; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 4px; transition: all 0.12s;
+  }
+  .nav-pill:hover { color: #0f172a; }
+  .nav-pill.active { background: #fff; color: #0f172a; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+  .nav-badge {
+    font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: 99px;
+    background: #fef08a; color: #9a3412;
+  }
+  .topbar-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  /* ===== NEXT.ERP SOFT BUTTONS ===== */
+  .btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 11px; font-size: 12px; font-weight: 600;
+    border-radius: 7px; border: 1px solid var(--border);
+    background: #fff; color: var(--text); cursor: pointer;
+    transition: all 0.12s; white-space: nowrap;
+  }
+  .btn:hover { background: #f8fafc; border-color: var(--border-strong); }
+  .btn-dark { background: #18181b; color: #fff; border-color: #18181b; }
+  .btn-dark:hover { background: #27272a; }
+  .btn-purple { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+  .btn-purple:hover { background: #ede9fe; }
+  .btn-green-soft { background: #f0fdf4; color: #15803d; border-color: #bbf7d0; }
+  .btn-green-soft:hover { background: #dcfce7; }
+  .btn-zalo { background: var(--zalo); color: #fff; border-color: #0055d4; }
+  .btn-zalo:hover { background: #0055d4; }
+  .btn-danger-soft { background: #fff1f2; color: #be123c; border-color: #fecdd3; }
+  .btn-danger-soft:hover { background: #ffe4e6; }
+  .btn-sm { padding: 4px 8px; font-size: 11.5px; border-radius: 6px; }
+  .btn-icon { padding: 4px 7px; font-size: 12px; }
+
+  /* Live sync pill */
+  .sync-pill {
+    display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+    font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid #bbf7d0; background: #f0fdf4; color: #15803d;
+  }
+  .sync-pill.off { border-color: #fecaca; background: #fff1f2; color: #b91c1c; }
+  .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; animation: pulseDot 1.6s infinite; }
+  .sync-pill.off .sync-dot { background: #ef4444; animation: none; }
+  @keyframes pulseDot { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:0.35; transform:scale(0.8); } }
+
+  /* Edit Mode Switch (matches next.erp green toggle!) */
+  .switch-wrap {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 10px; border-radius: 999px; border: 1.5px solid #86efac;
+    background: #f0fdf4; color: #15803d; font-size: 12px; font-weight: 700; cursor: pointer;
+    user-select: none;
+  }
+  .switch-wrap.off { border-color: #cbd5e1; background: #f8fafc; color: #64748b; }
+  .sw-track {
+    width: 30px; height: 17px; border-radius: 99px; background: #22c55e;
+    position: relative; transition: background 0.15s;
+  }
+  .switch-wrap.off .sw-track { background: #cbd5e1; }
+  .sw-knob {
+    width: 13px; height: 13px; border-radius: 50%; background: #fff;
+    position: absolute; top: 2px; left: 15px; transition: left 0.15s;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+  }
+  .switch-wrap.off .sw-knob { left: 2px; }
+
+  /* ===== CONTENT & CARDS ===== */
+  .content { padding: 12px 16px 28px; flex: 1; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .erp-card {
+    background: #fff; border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; margin-bottom: 10px;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.03);
+  }
+  .erp-filter-row {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  }
+  .erp-field { display: flex; flex-direction: column; gap: 3px; min-width: 135px; }
+  .erp-field label { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .erp-field input, .erp-field select {
+    padding: 6px 9px; border: 1px solid var(--border); border-radius: 7px;
+    font-size: 12.5px; background: #fff; color: var(--text); font-weight: 600;
+  }
+  .erp-field input:focus, .erp-field select:focus {
+    outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.12);
+  }
+  .erp-summary-inline {
+    display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 280px;
+  }
+  .erp-summary-inline .sum-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .erp-summary-inline .sum-items {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 12.5px; font-weight: 700;
+  }
+  .sum-blue { color: #1d4ed8; }
+  .sum-green { color: #15803d; }
+  .sum-orange { color: #c2410c; }
+  .sum-orange { color: #c2410c; }
+  .sum-red { color: #b91c1c; }
+
+  .erp-action-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-wrap: wrap;
+    background: #f1f5f9; border: 1px solid var(--border);
+    border-radius: 9px; padding: 7px 10px; margin-bottom: 10px;
+  }
+  .erp-action-left, .erp-action-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  /* ===== NEXT.ERP BATCH INPUT GRID (NO HOURLY COLUMNS!) ===== */
+  .grid-card {
+    background: #fff; border: 1.5px solid #86efac;
+    border-radius: 10px; overflow: hidden;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+  }
+  .grid-card.readonly { border-color: var(--border); }
+  .grid-scroll { overflow-x: auto; max-height: 560px; }
+  .erp-grid { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .erp-grid th {
+    background: #f8fafc; color: #334155; font-weight: 700; font-size: 11.5px;
+    padding: 8px 6px; border-bottom: 1px solid var(--border); border-right: 1px solid #f1f5f9;
+    text-align: center; white-space: nowrap; position: sticky; top: 0; z-index: 5;
+  }
+  .erp-grid th .req { color: #dc2626; margin-left: 2px; }
+  .erp-grid td {
+    padding: 4px 5px; border-bottom: 1px solid #eef2f6; border-right: 1px solid #f8fafc;
+    text-align: center; vertical-align: middle; white-space: nowrap;
+  }
+  .erp-grid tr:hover td { background: #f8fafc; }
+  .erp-grid tr.row-dup td { background: #fef9c3 !important; }
+  .erp-grid tr.row-new td { background: #f0fdf4; }
+  .erp-grid input, .erp-grid select {
+    width: 100%; padding: 5px 6px; font-size: 12.5px;
+    border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; color: #0f172a;
+    text-align: center; font-weight: 500;
+  }
+  .erp-grid input:focus, .erp-grid select:focus {
+    outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.14);
+  }
+  .erp-grid input:disabled, .erp-grid select:disabled {
+    background: #f8fafc; color: #334155; border-color: transparent;
+  }
+  .erp-grid input.cfrm-input {
+    background: #fff1f2; border-color: #fecdd3; font-weight: 700; color: #b91c1c;
+  }
+  .erp-grid input.cfrm-input.ok { color: #15803d; background: #f0fdf4; border-color: #bbf7d0; }
+  .cell-auto-blue { color: #1d4ed8; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .cell-auto-num { color: #334155; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cell-uph-high { color: #15803d; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .cell-uph-low { color: #b91c1c; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .row-del {
+    width: 26px; height: 26px; border-radius: 6px; border: 1px solid #fecdd3;
+    background: #fff1f2; color: #e11d48; cursor: pointer; font-weight: 700; font-size: 12px;
+  }
+  .row-del:hover { background: #ffe4e6; }
+  .row-del:disabled { opacity: 0.35; cursor: not-allowed; }
+  .grid-foot {
+    background: #f8fafc; border-top: 1px solid var(--border);
+    padding: 7px 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    font-size: 11.5px; color: var(--muted);
+  }
+  .pill-st {
+    display: inline-block; padding: 2px 7px; border-radius: 5px; font-weight: 700; font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .st-green { background: var(--rpt-green) !important; color: #064e3b !important; font-weight: 700; }
+  .st-orange { background: var(--rpt-orange) !important; color: #9a3412 !important; font-weight: 700; }
+  .st-yellow { background: var(--rpt-yellow) !important; color: #713f12 !important; font-weight: 700; }
+  .st-red { background: var(--rpt-red) !important; color: #991b1b !important; font-weight: 700; }
+
+  .alert-bar {
+    background: #fef9c3; border: 1px solid #fde047; color: #713f12;
+    padding: 7px 12px; border-radius: 8px; font-size: 12px;
+    margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .alert-bar.danger { background: #fff1f2; border-color: #fda4af; color: #9f1239; }
+
+  /* ===== COMPACT REPORT TABLES (exact IL-SUNG TECH format!) ===== */
+  .report-sheet {
+    background: #fff; border: 1px solid #334155; border-radius: 6px;
+    padding: 8px; overflow-x: auto;
+  }
+  .rpt-banner-date { font-size: 10.5px; font-weight: 700; color: #334155; margin-bottom: 3px; }
+  .rpt-title-bar {
+    display: flex; align-items: center; justify-content: center; position: relative;
+    border: 1px solid #334155; border-bottom: 2px solid #0f172a;
+    padding: 5px 12px; min-height: 40px; background: #fff;
+  }
+  .rpt-title-bar img { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); height: 28px; width: auto; }
+  .rpt-title-bar h2 { margin: 0; font-size: 16px; font-weight: 800; color: #0b2e59; text-align: center; }
+  .rpt-table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+  .rpt-table th, .rpt-table td {
+    border: 1px solid #64748b; padding: 2.2px 3.5px; text-align: center; vertical-align: middle; white-space: nowrap;
+  }
+  .rpt-table.cmp-compact { font-size: 9.8px; }
+  .rpt-table.cmp-compact th, .rpt-table.cmp-compact td { padding: 1.8px 2.5px; }
+  .rpt-table th.sep-left, .rpt-table td.sep-left { border-left: 2.2px solid #0f172a; }
+  .rpt-table tr.sec-top td { border-top: 2px solid #0f172a; }
+  .rpt-table tr.total-row td { background: var(--rpt-total); font-weight: 700; border-bottom: 1.5px solid #334155; }
+  .rpt-kpi-strip td { background: #fff; font-weight: 700; font-size: 10px; padding: 2px 4px; }
+  .rpt-kpi-strip td.kpi-pill { background: var(--rpt-yellow); }
+  .rpt-hdr-period th { background: var(--rpt-total); font-weight: 800; font-size: 11px; }
+  .rpt-hdr-cols th { background: #f1f5f9; font-weight: 700; font-size: 9.5px; line-height: 1.2; }
+  .sec-label-total { background: #c6efce !important; font-weight: 800; width: 48px; white-space: normal !important; font-size: 9.8px; line-height: 1.2; }
+  .sec-label-caa { background: #cfe2f3 !important; font-weight: 800; width: 48px; font-size: 10px; }
+  .sec-label-cac { background: #fce4d6 !important; font-weight: 800; width: 48px; font-size: 10px; }
+  .num { text-align: right !important; font-variant-numeric: tabular-nums; }
+  .uph-low { color: #b91c1c; font-weight: 700; }
+  .uph-high { color: #007020; font-weight: 700; }
+  .gap-pos { color: #007020; font-weight: 800; background: #e2efda !important; }
+  .gap-neg { color: #b91c1c; font-weight: 800; background: #fee2e2 !important; }
+  .sum-row td { background: #f8fafc; font-weight: 700; }
+  .cmp-meta {
+    display: flex; gap: 14px; flex-wrap: wrap; align-items: center;
+    padding: 3px 8px; font-size: 10.5px; font-weight: 700;
+    background: #fffbeb; border: 1px solid #334155; border-top: none;
+  }
+
+  /* Compact KPI row above report */
+  .kpi-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+    gap: 8px; margin-bottom: 10px;
+  }
+  .kpi-mini {
+    background: #fff; border: 1px solid var(--border); border-left: 3.5px solid #334155;
+    border-radius: 8px; padding: 7px 10px;
+  }
+  .kpi-mini.green { border-left-color: #16a34a; }
+  .kpi-mini.orange { border-left-color: #f97316; }
+  .kpi-mini.amber { border-left-color: #d97706; }
+  .kpi-mini.red { border-left-color: #dc2626; }
+  .kpi-mini .lbl { font-size: 10.5px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+  .kpi-mini .val { font-size: 17px; font-weight: 800; color: #0f172a; margin: 1px 0; }
+  .kpi-mini .sub { font-size: 10.5px; color: var(--muted); }
+
+  /* Line chips */
+  .line-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+    border: 1px solid rgba(0,0,0,0.08);
+  }
+  .chip-assy { background: #dbeafe; color: #1e40af; }
+  .chip-auto { background: #ffedd5; color: #9a3412; }
+  .chip-both { background: #e2e8f0; color: #334155; }
+  .chip-x { border:none; background:none; cursor:pointer; color:#be123c; font-weight:800; padding:0 2px; }
+
+  /* Archive table */
+  .arch-wrap { max-height: 480px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+  .arch-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  .arch-table th {
+    position: sticky; top: 0; background: #f8fafc; color: #334155; font-weight: 700;
+    padding: 6px 6px; border-bottom: 1px solid var(--border); white-space: nowrap; text-align: center;
+  }
+  .arch-table td { padding: 3.5px 5px; border-bottom: 1px solid #f1f5f9; text-align: center; white-space: nowrap; }
+  .arch-table tr.row-dup td { background: #fef9c3; }
+  .arch-table tr.row-err td { background: #fff1f2; }
+
+  /* Modal */
+  .modal-bg {
+    display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45);
+    z-index: 120; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: #fff; border-radius: 12px; max-width: 820px; width: 100%;
+    padding: 16px 18px; box-shadow: 0 20px 50px rgba(15,23,42,0.22);
+    max-height: 92vh; overflow-y: auto;
+  }
+  .modal h3 { margin: 0; font-size: 15.5px; color: #0f172a; }
+  .modal textarea { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-family: "Segoe UI", Consolas, monospace; font-size: 12px; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .zalo-tabs { display: flex; gap: 5px; margin: 10px 0; flex-wrap: wrap; }
+  .zalo-tab { padding: 5px 10px; font-size: 12px; font-weight: 600; border-radius: 7px; border: 1px solid var(--border); background: #f8fafc; cursor: pointer; }
+  .zalo-tab.active { background: var(--zalo); color: #fff; border-color: #0055d4; }
+  .canvas-box { max-height: 410px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: #e2e8f0; padding: 8px; text-align: center; }
+  .canvas-box canvas { max-width: 100%; height: auto; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+
+  /* Chart */
+  .chart-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 10px; overflow-x: auto; }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 18px; right: 18px; z-index: 250;
+    background: #18181b; color: #fff; padding: 9px 15px; border-radius: 8px;
+    font-size: 12.5px; font-weight: 600; opacity: 0; pointer-events: none;
+    transform: translateY(10px); transition: all 0.18s;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.22);
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  @keyframes flashNew { 0% { background: #bbf7d0 !important; } 100% { background: transparent; } }
+  .row-flash td { animation: flashNew 2s ease-out; }
+
+  @media (max-width: 720px) {
+    .sidebar { display: none; }
+    .topbar { padding: 8px 10px; }
+    .content { padding: 8px 8px 24px; }
+  }
+
+  /* Print */
+  @page { size: A4 landscape; margin: 6mm; }
+  @media print {
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { background: #fff !important; }
+    .sidebar, .topbar, .no-print, .kpi-strip, .chart-card { display: none !important; }
+    .content { padding: 0 !important; }
+    .report-sheet { border: 1px solid #000 !important; padding: 4px !important; border-radius: 0 !important; overflow: visible !important; }
+    .rpt-title-bar h2 { font-size: 14px !important; }
+    .rpt-title-bar img { height: 24px !important; }
+    .rpt-table, .rpt-table.cmp-compact { font-size: 8px !important; }
+    .rpt-table th, .rpt-table td { padding: 1.5px 2.5px !important; }
+  }
+
+  /* ===== WEEK COMPARE STRIP & PAST-DATA BADGE ===== */
+  .wk-cmp-card {
+    background: #fff; border: 1px solid #cbd5e1; border-radius: 9px;
+    padding: 8px 12px; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    font-size: 12px;
+  }
+  .wk-cmp-title { font-weight: 800; color: #0b2e59; }
+  .wk-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 7px;
+    padding: 4px 8px; font-weight: 600; font-variant-numeric: tabular-nums;
+  }
+  .wk-delta-up { color: #15803d; font-weight: 800; }
+  .wk-delta-dn { color: #b91c1c; font-weight: 800; }
+  .past-pill {
+    font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+    background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe;
+  }
+  .arch-toggle {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11.5px; font-weight: 700; cursor: pointer;
+    padding: 4px 9px; border-radius: 6px; border: 1px solid var(--border); background: #fff;
+  }
+
+
+  /* ===== V5 DYNAMIC PERIOD PAIR STYLING ===== */
+  .rpt-table.multi-pairs { font-size: 9.6px; }
+  .rpt-table.multi-pairs th, .rpt-table.multi-pairs td { padding: 2px 2.5px; }
+  .rpt-hdr-group th {
+    background: #0b2e59; color: #fff; font-weight: 800; font-size: 10px;
+    letter-spacing: 0.4px; padding: 2.5px 4px;
+  }
+  .rpt-hdr-group th.grp-week { background: #1e40af; }
+  .rpt-hdr-group th.grp-day { background: #0f766e; }
+  .rpt-table th.grp-sep, .rpt-table td.grp-sep { border-left: 3px solid #0f172a !important; }
+  .rpt-table th.sub-sep, .rpt-table td.sub-sep { border-left: 1.8px solid #334155 !important; }
+  .rpt-hdr-period th.is-prev { background: #f1f5f9; color: #334155; }
+
+
+  /* ===== CLEAN PASTEL PERIOD HEADERS (NO "Trước/Sau" TEXT ROW!) ===== */
+  .rpt-hdr-period th.ph-m_prev { background: #e8f5e9 !important; color: #0f172a; }
+  .rpt-hdr-period th.ph-m_curr { background: #d9f2d0 !important; color: #0f172a; }
+  .rpt-hdr-period th.ph-w_prev { background: #e0f2fe !important; color: #0f172a; }
+  .rpt-hdr-period th.ph-w_curr { background: #fce4d6 !important; color: #0f172a; }
+  .rpt-hdr-period th.ph-d_prev { background: #ececd6 !important; color: #0f172a; }
+  .rpt-hdr-period th.ph-d_curr { background: #e4ead6 !important; color: #0f172a; }
+  .rpt-hdr-period th { font-size: 11px !important; padding: 4px 4px !important; font-weight: 800 !important; }
+
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- Slim Left Icon Sidebar (next.erp style) -->
+  <aside class="sidebar no-print">
+    <div class="sb-logo" onclick="switchTab('input')" title="IL-SUNG TECH">IS</div>
+    <button class="sb-btn" data-tab="input" data-tip="Input sản lượng hàng ngày" onclick="switchTab('input')">⌨</button>
+    <button class="sb-btn active" data-tab="report" data-tip="Báo cáo ASSY" onclick="switchTab('report')">📊</button>
+    <button class="sb-btn" data-tab="compare" data-tip="So Sánh ASSY / AUTO" onclick="switchTab('compare')">⚖</button>
+    <button class="sb-btn" data-tab="archive" data-tip="Lịch sử dữ liệu" onclick="switchTab('archive')">☰</button>
+    <button class="sb-btn" data-tab="settings" data-tip="Cài đặt Line & UPH" onclick="switchTab('settings')">⚙</button>
+    <div class="sb-spacer"></div>
+    <button class="sb-btn" data-tip="Copy ảnh gửi Zalo" onclick="openZaloModal('auto')">📷</button>
+  </aside>
+
+  <div class="main">
+    <!-- Clean White Top Bar (next.erp style) -->
+    <header class="topbar no-print">
+      <div class="topbar-left">
+        <img id="hdrLogo" alt="IL-SUNG TECH">
+        <h1 class="page-title" id="topPageTitle">Báo cáo sản lượng ASSY</h1>
+        <nav class="topbar-nav">
+          <button class="nav-pill" data-tab="input" onclick="switchTab('input')">⌨ Input hàng ngày</button>
+          <button class="nav-pill active" data-tab="report" onclick="switchTab('report')">📊 Báo cáo ASSY</button>
+          <button class="nav-pill" data-tab="compare" onclick="switchTab('compare')">⚖ So Sánh <span class="nav-badge" id="dupBadge" style="display:none">0</span></button>
+          <button class="nav-pill" data-tab="archive" onclick="switchTab('archive')">☰ Lịch sử</button>
+        </nav>
+      </div>
+      <div class="topbar-actions">
+        <button class="sync-pill" id="btnAutoSync" onclick="toggleAutoSync()" title="Tự đồng bộ mỗi 3 giây khi có người nhập mới"><span class="sync-dot"></span><span id="autoSyncLbl">Tự cập nhật</span></button>
+        <button class="btn btn-purple btn-sm" onclick="switchTab('settings')">⚙ Cài đặt UPH &amp; Line</button>
+        <button class="btn btn-green-soft btn-sm" onclick="exportExcelArchive()" title="Xuất dữ liệu ra CSV hoặc mở Google Sheets">📗 Xuất CSV / Sheets</button>
+        <button class="btn btn-zalo btn-sm" onclick="openZaloModal('auto')">📷 Copy ảnh Zalo</button>
+        <button class="btn btn-sm" id="btnSheetCfg" onclick="openSheetConfigModal()" title="Cấu hình link Google Sheets API">☁ Sheets</button>
+        <button class="btn btn-sm" onclick="refreshFromSource(true)" title="Làm mới dữ liệu">↻</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <div id="gsheetBanner" class="alert-bar no-print" style="display:none;background:#eff6ff;border-color:#93c5fd;color:#1e3a8a">
+        <span>☁ <b>Chưa kết nối Google Sheets API.</b> Dán đường dẫn Web App Apps Script (<code>https://script.google.com/macros/s/.../exec</code>) để tải &amp; lưu dữ liệu tự động về Google Sheets.</span>
+        <button class="btn btn-dark btn-sm" onclick="openSheetConfigModal()">Kết nối ngay</button>
+      </div>
+
+      <!-- ==================== TAB 1: INPUT SẢN LƯỢNG HÀNG NGÀY (next.erp style, NO hourly columns!) ==================== -->
+      <section id="tab-input" class="panel">
+        <div class="erp-card">
+          <div class="erp-filter-row">
+            <div class="erp-field">
+              <label>Ngày Plan</label>
+              <input type="date" id="inpDate" onchange="onInputFilterChange()">
+            </div>
+            <div class="erp-field" style="min-width:110px">
+              <label>Ca làm việc</label>
+              <select id="inpShift" onchange="onInputFilterChange()">
+                <option value="Ca A">Ca A</option>
+                <option value="Ca C">Ca C</option>
+              </select>
+            </div>
+            <div class="erp-field" style="min-width:165px">
+              <label>Bảng nhập</label>
+              <select id="inpMode" onchange="onInputFilterChange()">
+                <option value="assy">ASSY (cho Báo cáo ASSY)</option>
+                <option value="st">ASSY / AUTO (cho So Sánh)</option>
+              </select>
+            </div>
+            <div class="erp-summary-inline">
+              <span class="sum-lbl">Tổng hợp</span>
+              <div class="sum-items" id="inpSummary"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="inpAlert"></div>
+
+        <div class="erp-action-bar">
+          <div class="erp-action-left">
+            <button class="btn btn-sm" onclick="copyFromPrevShift()" title="Sao chép danh sách Line & Model từ ca gần nhất để chỉ cần nhập sản lượng">📋 Lấy Line ca trước</button>
+            <button class="btn btn-sm" onclick="openPasteModal()" title="Dán nhiều dòng từ Excel / Zalo">📥 Dán từ Excel</button>
+            <button class="btn btn-sm" onclick="openQuickModelModal()">+ Model mới</button>
+            <button class="btn btn-sm" onclick="openQuickLineModal()">+ Line mới</button>
+          </div>
+          <div class="erp-action-right">
+            <div class="switch-wrap" id="editToggle" onclick="toggleEditMode()">
+              <div class="sw-track"><div class="sw-knob"></div></div>
+              <span id="editToggleLbl">Chế độ sửa BẬT</span>
+            </div>
+            <button class="btn btn-sm" id="btnAddGridRow" onclick="addGridRow()">+ Thêm dòng</button>
+            <button class="btn btn-danger-soft btn-sm" id="btnClearDraft" onclick="clearUnsavedDraft()">🗑 Xóa nháp</button>
+            <button class="btn btn-dark btn-sm" id="btnSaveShift" onclick="saveShiftBatch()">💾 Lưu dữ liệu</button>
+          </div>
+        </div>
+
+        <div class="grid-card" id="gridCard">
+          <div class="grid-scroll">
+            <table class="erp-grid">
+              <thead id="inpGridHead"></thead>
+              <tbody id="inpGridBody"></tbody>
+            </table>
+          </div>
+          <div class="grid-foot">
+            <span id="inpGridStatus">Không có cột giờ — chỉ cần nhập WT (h), Line, Model và Prod Result (pcs).</span>
+            <div style="display:flex;gap:8px;align-items:center">
+              <span id="syncTimeLbl"></span>
+              <button class="btn btn-zalo btn-sm" onclick="copyShiftZalo()">💬 Copy ca này gửi Zalo</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: BÁO CÁO ASSY ==================== -->
+      <section id="tab-report" class="panel active">
+        <div class="erp-action-bar no-print" style="background:#fff">
+          <div class="erp-action-left">
+            <span style="font-size:12px;font-weight:700;color:#475569">Ngày báo cáo:</span>
+            <select id="rptDateSelect" onchange="renderAssyReport()" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-weight:700"></select>
+            <span style="font-size:11.5px;font-weight:700;color:#475569;margin-left:4px">Tuần:</span>
+            <select id="rptWeekSelect" onchange="renderAssyReport()" style="padding:4px 7px;border:1px solid var(--border);border-radius:6px;font-weight:700"></select>
+            <span style="font-size:11.5px;font-weight:700;color:#475569">So với:</span>
+            <select id="rptWeekCmp" onchange="renderAssyReport()" style="padding:4px 7px;border:1px solid var(--border);border-radius:6px;font-weight:600"></select>
+            <button class="btn btn-sm" onclick="selectLatestAssyDate()">Mới nhất</button>
+            <span style="font-size:11px;color:var(--muted);margin-left:6px">
+              UPH: <b class="uph-high">&ge;240</b> / <b class="uph-low">&lt;240</b> &nbsp;|&nbsp;
+              ST%: <span class="st-red" style="padding:0 4px;border-radius:3px">&lt;50% Đỏ</span>
+              <span class="st-orange" style="padding:0 4px;border-radius:3px">50–60% Cam</span>
+              <span class="st-green" style="padding:0 4px;border-radius:3px">&gt;60% Xanh</span>
+            </span>
+          </div>
+          <div class="erp-action-right">
+            <button class="btn btn-green-soft btn-sm" onclick="switchTab('input')">⌨ Nhập sản lượng</button>
+            <button class="btn btn-zalo btn-sm" onclick="openZaloModal('assy')">📷 Copy ảnh Zalo</button>
+            <button class="btn btn-dark btn-sm" onclick="window.print()">🖨 In / PDF</button>
+          </div>
+        </div>
+
+        <div id="rptAlert"></div>
+        <div class="kpi-strip no-print" id="rptKpis"></div>
+        <div id="rptWeekCmpStrip" class="no-print"></div>
+
+        <div class="report-sheet">
+          <div class="rpt-banner-date" id="rptBannerDate">DỮ LIỆU ĐẾN --/--/----</div>
+          <div class="rpt-title-bar">
+            <img id="rptLogo" alt="IL-SUNG TECH">
+            <h2>BÁO CÁO SẢN LƯỢNG OUTPUT CHUYỀN LẮP RÁP (ASSY)</h2>
+          </div>
+          <div id="rptTableWrap"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: SO SÁNH ASSY / AUTO ==================== -->
+      <section id="tab-compare" class="panel">
+        <div class="erp-action-bar no-print" style="background:#fff">
+          <div class="erp-action-left">
+            <span style="font-size:12px;font-weight:700;color:#475569">Ngày báo cáo:</span>
+            <select id="cmpDateSelect" onchange="renderCompareReport()" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-weight:700"></select>
+            <span style="font-size:11.5px;font-weight:700;color:#475569;margin-left:4px">Tuần:</span>
+            <select id="cmpWeekSelect" onchange="renderCompareReport()" style="padding:4px 7px;border:1px solid var(--border);border-radius:6px;font-weight:700"></select>
+            <span style="font-size:11.5px;font-weight:700;color:#475569">So với:</span>
+            <select id="cmpWeekCmp" onchange="renderCompareReport()" style="padding:4px 7px;border:1px solid var(--border);border-radius:6px;font-weight:600"></select>
+            <button class="btn btn-sm" onclick="selectLatestCmpDate()">Mới nhất</button>
+            <span style="font-size:11px;color:var(--muted);margin-left:6px">
+              ST%: <span class="st-red" style="padding:0 4px;border-radius:3px">&lt;50% Đỏ</span>
+              <span class="st-orange" style="padding:0 4px;border-radius:3px">50–60% Cam</span>
+              <span class="st-green" style="padding:0 4px;border-radius:3px">&gt;60% Xanh</span>
+            </span>
+          </div>
+          <div class="erp-action-right">
+            <button class="btn btn-green-soft btn-sm" onclick="openInputMode('st')">⌨ Nhập ASSY / AUTO</button>
+            <button class="btn btn-zalo btn-sm" onclick="openZaloModal('compare')">📷 Copy ảnh Zalo</button>
+            <button class="btn btn-dark btn-sm" onclick="window.print()">🖨 In / PDF</button>
+          </div>
+        </div>
+
+        <div id="cmpAlert"></div>
+        <div class="kpi-strip no-print" id="cmpKpis"></div>
+        <div id="cmpWeekCmpStrip" class="no-print"></div>
+
+        <div class="report-sheet">
+          <div class="rpt-title-bar">
+            <img id="cmpLogo" alt="IL-SUNG TECH">
+            <h2>BÁO CÁO SO SÁNH SẢN LƯỢNG LINE ASSY &amp; LINE AUTO</h2>
+          </div>
+          <div class="cmp-meta" id="cmpHeaderMeta"></div>
+          <div id="cmpTableWrap"></div>
+        </div>
+
+        <div class="chart-card no-print">
+          <div style="font-size:12.5px;font-weight:700;color:#0f172a;margin-bottom:6px" id="cmpChartTitle">Biểu đồ ST % ngày</div>
+          <div id="cmpChartSvg"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: LỊCH SỬ DỮ LIỆU ==================== -->
+      <section id="tab-archive" class="panel">
+        <div class="erp-card">
+          <div class="erp-action-left" style="margin-bottom:10px;justify-content:space-between;width:100%">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <select id="archMode" onchange="renderArchive()" style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-weight:700">
+                <option value="assy">Dữ liệu ASSY</option>
+                <option value="st">Dữ liệu ST AUTO</option>
+              </select>
+              <input type="date" id="archDate" onchange="renderArchive()" style="padding:4px 7px;border:1px solid var(--border);border-radius:6px">
+              <input type="text" id="archQ" placeholder="Tìm Line / Model..." oninput="renderArchive()" style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;width:170px">
+              <label class="arch-toggle" title="Mặc định ẩn dữ liệu tuần trước để gọn nhẹ; bật để xem lại lịch sử"><input type="checkbox" id="archShowPast" onchange="renderArchive()"> Hiện dữ liệu quá khứ</label>
+              <span class="past-pill" id="archHiddenPill"></span>
+              <button class="btn btn-sm" onclick="document.getElementById('archDate').value='';document.getElementById('archQ').value='';renderArchive()">Xóa lọc</button>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <span style="font-size:11.5px;color:var(--muted)" id="archInfo"></span>
+              <button class="btn btn-sm" onclick="openPasteModal()">📥 Dán Excel</button>
+              <button class="btn btn-green-soft btn-sm" onclick="exportCSVCurrent()">⬇ CSV</button>
+            </div>
+          </div>
+          <div class="arch-wrap">
+            <table class="arch-table">
+              <thead id="archHead"></thead>
+              <tbody id="archBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: CÀI ĐẶT LINE & UPH TARGET ==================== -->
+      <section id="tab-settings" class="panel">
+        <div class="erp-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+            <strong style="font-size:14px">🏭 Quản lý Line (thêm thủ công)</strong>
+            <div style="display:flex;gap:6px">
+              <button class="btn btn-sm" onclick="exportBackupJSON()">💾 Sao lưu JSON</button>
+              <button class="btn btn-sm" onclick="document.getElementById('importJsonInput').click()">📂 Khôi phục JSON</button>
+              <input type="file" id="importJsonInput" accept=".json" style="display:none" onchange="importBackupJSON(event)">
+              <button class="btn btn-danger-soft btn-sm" onclick="resetToSeed()">↺ Khôi phục gốc</button>
+            </div>
+          </div>
+          <form style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:10px" onsubmit="addLineManual(event)">
+            <div class="erp-field"><label>Tên Line *</label><input type="text" id="inL_name" placeholder="VD: Line 18A" required></div>
+            <div class="erp-field"><label>Nhóm mặc định (So Sánh)</label>
+              <select id="inL_grp">
+                <option value="ASSY">ASSY</option>
+                <option value="AUTO">AUTO</option>
+                <option value="BOTH">Hỗn hợp (tự chọn)</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-dark">+ Thêm Line</button>
+          </form>
+          <div id="lineChipsWrap" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+        </div>
+
+        <div class="erp-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+            <strong style="font-size:14px">🎯 Cài đặt UPH TARGET (thêm thủ công Model)</strong>
+            <input type="text" id="fltU_q" placeholder="Tìm Model / Code..." oninput="renderUphTable()" style="padding:5px 9px;border:1px solid var(--border);border-radius:6px;width:210px">
+          </div>
+          <form style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;align-items:end;margin-bottom:10px" onsubmit="addUphRow(event)">
+            <div class="erp-field" style="min-width:0"><label>Model *</label><input type="text" id="inU_model" placeholder="VD: S960" required></div>
+            <div class="erp-field" style="min-width:0"><label>Code</label><input type="text" id="inU_code" placeholder="VD: CODE-001"></div>
+            <div class="erp-field" style="min-width:0"><label>Type</label><select id="inU_type"><option value="Smart">Smart</option><option value="Tab">Tab</option></select></div>
+            <div class="erp-field" style="min-width:0"><label>MP Total</label><input type="number" id="inU_mp" placeholder="37"></div>
+            <div class="erp-field" style="min-width:0"><label>T/T chuẩn (s)</label><input type="number" step="0.001" id="inU_tt" placeholder="10.2" oninput="if(this.value>0)document.getElementById('inU_uph100').value=(3600/this.value).toFixed(2)"></div>
+            <div class="erp-field" style="min-width:0"><label>UPH 100% *</label><input type="number" step="0.01" id="inU_uph100" placeholder="352.94" required></div>
+            <button type="submit" class="btn btn-dark" style="justify-content:center">+ Thêm Model</button>
+          </form>
+          <div class="arch-wrap">
+            <table class="arch-table">
+              <thead><tr><th>#</th><th>Model</th><th>Code</th><th>Type</th><th>MP</th><th>T/T (s)</th><th>UPH 100%</th><th>UPH 60%</th><th>Xóa</th></tr></thead>
+              <tbody id="uphTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<datalist id="dlModels"></datalist>
+<datalist id="dlLines"></datalist>
+
+<!-- Quick Add Line Modal -->
+<div class="modal-bg" id="quickLineModal">
+  <div class="modal" style="max-width:380px">
+    <h3>➕ Thêm Line mới</h3>
+    <div style="margin:10px 0;display:grid;gap:8px">
+      <div class="erp-field"><label>Tên Line *</label><input type="text" id="ql_name" placeholder="VD: Line 18A"></div>
+      <div class="erp-field"><label>Nhóm mặc định</label><select id="ql_grp"><option value="ASSY">ASSY</option><option value="AUTO">AUTO</option><option value="BOTH">Hỗn hợp (tự chọn)</option></select></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('quickLineModal')">Hủy</button>
+      <button class="btn btn-dark" onclick="submitQuickLine()">Lưu Line</button>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Add Model Modal -->
+<div class="modal-bg" id="quickModelModal">
+  <div class="modal" style="max-width:420px">
+    <h3>➕ Thêm Model &amp; UPH mới</h3>
+    <div style="margin:10px 0;display:grid;gap:8px">
+      <div class="erp-field"><label>Tên Model *</label><input type="text" id="qm_name" placeholder="VD: S960 Block 3"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="erp-field" style="min-width:0"><label>T/T chuẩn (s)</label><input type="number" step="0.001" id="qm_tt" placeholder="10.2" oninput="if(this.value>0)document.getElementById('qm_uph').value=(3600/this.value).toFixed(2)"></div>
+        <div class="erp-field" style="min-width:0"><label>UPH 100% *</label><input type="number" step="0.01" id="qm_uph" placeholder="352.94"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('quickModelModal')">Hủy</button>
+      <button class="btn btn-dark" onclick="submitQuickModel()">Lưu Model</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Paste Modal -->
+<div class="modal-bg" id="pasteModal">
+  <div class="modal" style="max-width:660px">
+    <h3>📥 Dán nhanh nhiều dòng từ Excel / Zalo</h3>
+    <p id="pasteHint" style="font-size:12px;color:var(--muted);margin:6px 0"></p>
+    <textarea id="pasteTextarea" style="height:200px" placeholder="Dán dữ liệu Tab/CSV vào đây..."></textarea>
+    <div id="pasteErr" style="font-size:12px;color:#b91c1c;margin-top:4px"></div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('pasteModal')">Hủy</button>
+      <button class="btn btn-dark" onclick="confirmPasteImport()">✓ Nhập dữ liệu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Zalo Copy Modal -->
+<div class="modal-bg" id="zaloModal">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 style="color:var(--zalo)">💬 Copy Báo Cáo Gửi Zalo</h3>
+      <button class="btn btn-sm" onclick="closeModal('zaloModal')">✕</button>
+    </div>
+    <div class="zalo-tabs">
+      <button class="zalo-tab active" id="zt_text_assy" onclick="setZaloMode('text','assy')">📝 Text: ASSY</button>
+      <button class="zalo-tab" id="zt_text_compare" onclick="setZaloMode('text','compare')">📝 Text: So Sánh</button>
+      <button class="zalo-tab" id="zt_text_both" onclick="setZaloMode('text','both')">📝 Text: Tổng hợp</button>
+      <button class="zalo-tab" id="zt_image_assy" onclick="setZaloMode('image','assy')">🖼 Ảnh PNG: ASSY</button>
+      <button class="zalo-tab" id="zt_image_compare" onclick="setZaloMode('image','compare')">🖼 Ảnh PNG: So Sánh</button>
+    </div>
+    <div id="zaloTextPane">
+      <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-bottom:6px;font-weight:600">
+        <label style="cursor:pointer"><input type="checkbox" id="zc_detail" checked onchange="updateZaloPreview()"> Kèm chi tiết từng Line</label>
+        <label style="cursor:pointer"><input type="checkbox" id="zc_shifts" checked onchange="updateZaloPreview()"> Kèm Ca A &amp; Ca C</label>
+        <label style="cursor:pointer"><input type="checkbox" id="zc_alerts" checked onchange="updateZaloPreview()"> Kèm cảnh báo</label>
+      </div>
+      <textarea id="zaloTextarea" style="height:280px"></textarea>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal('zaloModal')">Đóng</button>
+        <button class="btn btn-zalo" onclick="copyZaloText()">📋 Copy tin nhắn gửi Zalo</button>
+      </div>
+    </div>
+    <div id="zaloImagePane" style="display:none">
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">Ảnh 2× sắc nét (có logo IL-SUNG TECH &amp; màu chuẩn). Bấm <b>Copy ảnh</b> rồi vào Zalo nhấn <b>Ctrl+V</b>.</div>
+      <div class="canvas-box"><canvas id="zaloCanvas"></canvas></div>
+      <div class="modal-foot">
+        <button class="btn" onclick="downloadZaloPng()">⬇ Tải ảnh PNG</button>
+        <button class="btn btn-zalo" onclick="copyZaloImage()">📋 Copy ảnh (Ctrl+V vào Zalo)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Google Sheets Config Modal -->
+<div class="modal-bg" id="gsheetModal">
+  <div class="modal" style="max-width:520px">
+    <h3>☁ Kết nối Google Sheets (Apps Script Web App)</h3>
+    <p style="font-size:12px;color:var(--muted);margin:6px 0 10px">
+      Dữ liệu sản lượng được lưu trực tiếp trên Google Sheet riêng của bạn (không lưu trên GitHub).
+      Dán link Web App kết thúc bằng <code>/exec</code> từ <b>Extensions → Apps Script → Deploy</b>.
+    </p>
+    <div style="display:grid;gap:8px">
+      <div class="erp-field"><label>Google Apps Script Web App URL *</label>
+        <input type="url" id="gs_url" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%">
+      </div>
+      <div class="erp-field"><label>Mã PIN (chỉ nhập nếu bạn đặt ACCESS_PIN trong Code.gs)</label>
+        <input type="password" id="gs_pin" placeholder="Để trống nếu không dùng PIN" style="width:100%">
+      </div>
+    </div>
+    <div id="gs_err" style="font-size:12px;color:#b91c1c;margin-top:6px"></div>
+    <div class="modal-foot">
+      <button class="btn" id="btnOpenSheet" style="display:none" onclick="window.open(getSheetDocUrl(),'_blank')">📊 Mở Google Sheet</button>
+      <button class="btn btn-danger-soft" onclick="clearSheetConfig()">Ngắt kết nối</button>
+      <button class="btn" onclick="closeModal('gsheetModal')">Đóng</button>
+      <button class="btn btn-dark" onclick="saveSheetConfig()">✓ Lưu &amp; Tải dữ liệu</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="./config.js"></script>
+<script>
+const SEED_DATA = { logo: './logo.png', lines: [], uph: [], assy: [], stAuto: [] };
+const STORAGE_KEY = 'assy_auto_gsheet_cache_v1';
+const GS_URL_KEY = 'assy_gsheet_api_url';
+const GS_PIN_KEY = 'assy_gsheet_pin';
+const DEFAULT_TAB = 'report'; // 'report' on index.html, 'input' on input.html
+
+function getApiUrl() {
+  const qs = new URLSearchParams(location.search).get('api');
+  if (qs && /^https:\/\/script\.google\.com\//.test(qs.trim())) {
+    try { localStorage.setItem(GS_URL_KEY, qs.trim()); } catch (_) {}
+    return qs.trim();
+  }
+  const cfg = (window.APP_CONFIG && window.APP_CONFIG.gsheetApiUrl || '').trim();
+  if (cfg) return cfg;
+  try { return (localStorage.getItem(GS_URL_KEY) || '').trim(); } catch (_) { return ''; }
+}
+function getSheetDocUrl() { return (window.APP_CONFIG && window.APP_CONFIG.sheetUrl || '').trim(); }
+function getPin() { try { return localStorage.getItem(GS_PIN_KEY) || ''; } catch (_) { return ''; } }
+function isGsheetReady() { return !!getApiUrl(); }
+
+let IS_SERVER = isGsheetReady();
+let state = loadState();
+let editMode = true;
+let gridRows = [];
+let deletedIds = [];
+let dirty = false;
+let autoSyncEnabled = true;
+let lastServerRev = '';
+let zaloKind = 'text', zaloTarget = 'assy';
+window.__inpDateTouched = false;
+
+// ===== CORE HELPERS =====
+function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function normShift(s) { const t=String(s||'').trim(); return t.toUpperCase()==='CA A'?'Ca A':(t.toUpperCase()==='CA C'?'Ca C':t||'Ca A'); }
+function fmtDateVN(iso) { if(!iso||!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso||''; const [y,m,d]=iso.split('-'); return `${d}/${m}/${y}`; }
+function fmtDateDash(iso) { if(!iso||!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso||''; const [y,m,d]=iso.split('-'); return `${d}-${m}-${y}`; }
+function fmtMonth(iso) { return iso&&/^\d{4}-\d{2}-\d{2}$/.test(iso) ? 'M'+parseInt(iso.split('-')[1],10) : ''; }
+function fmtYear(iso) { return iso&&/^\d{4}-\d{2}-\d{2}$/.test(iso) ? parseInt(iso.split('-')[0],10) : new Date().getFullYear(); }
+function monthKey(iso) { return iso ? iso.slice(0,7) : ''; }
+function excelWeekNum(iso) {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return 0;
+  const [y,m,d] = iso.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m-1, d));
+  const jan1 = new Date(Date.UTC(y, 0, 1));
+  return Math.floor(((dt - jan1)/86400000 + jan1.getUTCDay()) / 7) + 1;
+}
+function fmtWeek(iso) { const w = excelWeekNum(iso); return w ? 'W'+w : ''; }
+function weekStartSunday(iso) {
+  const [y,m,d] = iso.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m-1, d));
+  dt.setUTCDate(dt.getUTCDate() - dt.getUTCDay());
+  return dt.toISOString().slice(0,10);
+}
+function fmtNum(v, dec=0) { return (v===null||v===undefined||!Number.isFinite(v)) ? '' : Number(v).toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec}); }
+function fmtPct(v, dec=0) { return (v===null||v===undefined||!Number.isFinite(v)) ? '' : (v*100).toFixed(dec)+'%'; }
+function fmtGap(v) { return (v===null||v===undefined||!Number.isFinite(v)) ? '' : (v>0?'+':'')+v.toFixed(2); }
+function uphClass(v) { return (v===null||!Number.isFinite(v)) ? '' : (v>=240 ? 'uph-high' : 'uph-low'); }
+function stClass(v) { return (v===null||!Number.isFinite(v)) ? '' : (v>0.6 ? 'st-green' : (v>=0.5 ? 'st-orange' : 'st-red')); }
+function isBlock3(m) { return /block\s*3|\bb3\b/i.test(String(m||'')); }
+function nextId(arr) { return arr.reduce((m,r)=>Math.max(m,Number(r.id)||0),0) + 1; }
+function parseInputDate(raw) {
+  const s = String(raw||'').trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  return m ? `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : '';
+}
+function parseNum(raw) { const n = parseFloat(String(raw??'').trim().replace(/,/g,'')); return Number.isFinite(n)?n:NaN; }
+
+function lookupUPH(model) {
+  const k = String(model||'').trim().toLowerCase();
+  if (!k) return null;
+  let f = state.uph.find(u => u.model.trim().toLowerCase() === k);
+  if (f && f.uph100 > 0) return f.uph100;
+  f = state.uph.find(u => u.model.trim().toLowerCase() === k.replace(/\s+b3$/i,' block 3'));
+  if (f && f.uph100 > 0) return f.uph100;
+  f = state.uph.find(u => u.model.trim().toLowerCase() === k.replace(/\s+block\s*3$/i,' b3'));
+  return (f && f.uph100 > 0) ? f.uph100 : null;
+}
+function defaultGroupForLine(ln) {
+  const f = (state.lines||[]).find(x => x.name.trim().toLowerCase() === String(ln||'').trim().toLowerCase());
+  if (f && (f.defaultGroup==='ASSY' || f.defaultGroup==='AUTO')) return f.defaultGroup;
+  return 'ASSY';
+}
+function ensureLines(obj) {
+  if (!Array.isArray(obj.lines)) {
+    const names = [...new Set([...(obj.assy||[]).map(r=>r.line), ...(obj.stAuto||[]).map(r=>r.line)].filter(Boolean))].sort();
+    obj.lines = names.map(n => ({ name:n, defaultGroup:'BOTH' }));
+  }
+  return obj;
+}
+function loadState() {
+  if (!isGsheetReady()) return { lines:[], uph:[], assy:[], stAuto:[] };
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && Array.isArray(p.assy) && Array.isArray(p.stAuto) && Array.isArray(p.uph)) return ensureLines(p);
+    }
+  } catch (_) {}
+  return { lines:[], uph:[], assy:[], stAuto:[] };
+}
+function saveLocal() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+  const el = document.getElementById('syncTimeLbl');
+  if (el) el.textContent = 'Lưu bộ nhớ tạm: ' + new Date().toLocaleTimeString('vi-VN');
+}
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(window.__tt); window.__tt = setTimeout(()=>el.classList.remove('show'), 2800);
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function updateSheetBadge() {
+  const ready = isGsheetReady();
+  IS_SERVER = ready;
+  const bn = document.getElementById('gsheetBanner');
+  if (bn) bn.style.display = ready ? 'none' : 'flex';
+  const btn = document.getElementById('btnSheetCfg');
+  if (btn) {
+    btn.textContent = ready ? '☁ Sheets ✓' : '☁ Kết nối Sheets';
+    btn.style.background = ready ? '#dcfce7' : '#dbeafe';
+    btn.style.color = ready ? '#15803d' : '#1d4ed8';
+    btn.style.borderColor = ready ? '#86efac' : '#93c5fd';
+  }
+  const ob = document.getElementById('btnOpenSheet');
+  if (ob) ob.style.display = getSheetDocUrl() ? 'inline-flex' : 'none';
+}
+
+function openSheetConfigModal() {
+  document.getElementById('gs_url').value = getApiUrl();
+  document.getElementById('gs_pin').value = getPin();
+  document.getElementById('gs_err').textContent = '';
+  const ob = document.getElementById('btnOpenSheet');
+  if (ob) ob.style.display = getSheetDocUrl() ? 'inline-flex' : 'none';
+  document.getElementById('gsheetModal').classList.add('open');
+}
+
+async function saveSheetConfig() {
+  const url = document.getElementById('gs_url').value.trim();
+  const pin = document.getElementById('gs_pin').value;
+  const errEl = document.getElementById('gs_err');
+  errEl.textContent = '';
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(\?.*)?$/.test(url)) {
+    errEl.textContent = 'URL chưa đúng định dạng https://script.google.com/macros/s/.../exec';
+    return;
+  }
+  try { localStorage.setItem(GS_URL_KEY, url); localStorage.setItem(GS_PIN_KEY, pin); } catch (_) {}
+  updateSheetBadge();
+  errEl.textContent = 'Đang kiểm tra kết nối...';
+  const ok = await refreshFromSource(true, true);
+  if (ok) {
+    closeModal('gsheetModal');
+    showToast('✅ Đã kết nối Google Sheets thành công!');
+  } else {
+    errEl.textContent = 'Không kết nối được. Kiểm tra Web App đã đặt "Anyone" chưa.';
+  }
+}
+
+function clearSheetConfig() {
+  if (!confirm('Ngắt kết nối Google Sheets trên trình duyệt này?')) return;
+  try { localStorage.removeItem(GS_URL_KEY); localStorage.removeItem(GS_PIN_KEY); localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+  state = { lines:[], uph:[], assy:[], stAuto:[] };
+  updateSheetBadge();
+  refreshReportsAndMeta(false);
+  loadShiftIntoGrid();
+  closeModal('gsheetModal');
+  showToast('Đã ngắt kết nối Google Sheets');
+}
+
+async function gsGet(action) {
+  const base = getApiUrl();
+  if (!base) throw new Error('Chưa cấu hình link Google Sheets API');
+  const sep = base.includes('?') ? '&' : '?';
+  const res = await fetch(`${base}${sep}action=${encodeURIComponent(action)}&_t=${Date.now()}`, { method:'GET', redirect:'follow', cache:'no-store' });
+  const text = await res.text();
+  let data = {};
+  try { data = JSON.parse(text); } catch (_) { throw new Error('Phản hồi không phải JSON — kiểm tra quyền Web App "Anyone"'); }
+  if (!res.ok || data.error) throw new Error(data.error || 'HTTP ' + res.status);
+  return data;
+}
+
+async function gsPost(payload) {
+  const base = getApiUrl();
+  if (!base) { openSheetConfigModal(); throw new Error('Vui lòng kết nối Google Sheets trước khi lưu!'); }
+  const res = await fetch(base, {
+    method: 'POST',
+    redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ ...payload, pin: getPin() }),
+  });
+  const text = await res.text();
+  let data = {};
+  try { data = JSON.parse(text); } catch (_) { throw new Error('Phản hồi lỗi từ Google Apps Script'); }
+  if (!res.ok || data.error) {
+    if (String(data.error||'').toLowerCase().includes('pin')) openSheetConfigModal();
+    throw new Error(data.error || 'HTTP ' + res.status);
+  }
+  return data;
+}
+
+async function apiReq(url, method='GET', body=null) {
+  // Maps legacy local endpoints directly onto Google Apps Script actions
+  if (method === 'GET' && url === '/api/data') return await gsGet('data');
+  if (method === 'GET' && url === '/api/version') return await gsGet('version');
+  if (method === 'POST' && url === '/api/save-shift') return await gsPost({ action:'saveShift', mode:body.mode, date:body.date, shift:body.shift, rows:body.rows });
+  if (method === 'POST' && url === '/api/bulk') return await gsPost({ action:'bulk', mode:body.mode, rows:body.rows });
+  if (method === 'POST' && url === '/api/lines') return await gsPost({ action:'saveLine', name:body.name, defaultGroup:body.defaultGroup });
+  if (method === 'DELETE' && url.startsWith('/api/lines/')) return await gsPost({ action:'deleteLine', name:decodeURIComponent(url.slice('/api/lines/'.length)) });
+  if (method === 'POST' && url === '/api/uph') return await gsPost({ action:'saveUph', ...body });
+  if (method === 'PUT' && url.startsWith('/api/uph/')) return await gsPost({ action:'saveUph', ...body });
+  if (method === 'DELETE' && url.startsWith('/api/uph/')) {
+    const idx = parseInt(url.slice('/api/uph/'.length), 10);
+    const model = state.uph[idx]?.model || '';
+    return await gsPost({ action:'deleteUph', model });
+  }
+  throw new Error('Thao tác này không khả dụng ở chế độ Google Sheets.');
+}
+
+// ===== LIVE AUTO-SYNC =====
+async function refreshFromSource(manual=false, silentErr=false) {
+  if (!isGsheetReady()) { updateSheetBadge(); return false; }
+  try {
+    if (manual) showToast('↻ Đang tải dữ liệu từ Google Sheets...');
+    const prevMaxA = state.assy.length;
+    const prevMaxS = state.stAuto.length;
+    const prevLatestA = state.assy.map(r=>r.date).sort().pop() || '';
+    const prevLatestS = state.stAuto.map(r=>r.date).sort().pop() || '';
+    const data = await gsGet('data');
+    state = ensureLines(data);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    if (data.rev) lastServerRev = String(data.rev);
+    const newLatestA = state.assy.map(r=>r.date).sort().pop() || '';
+    const newLatestS = state.stAuto.map(r=>r.date).sort().pop() || '';
+    if (!window.__inpDateTouched && (newLatestA || newLatestS)) {
+      document.getElementById('inpDate').value = newLatestA || newLatestS;
+    }
+    const keepDates = !(prevLatestA === '' && newLatestA !== '') && (newLatestA <= prevLatestA && newLatestS <= prevLatestS);
+    const stEl = document.getElementById('syncTimeLbl');
+    if (stEl) stEl.textContent = 'Google Sheets: ' + (data.serverTime || '');
+    refreshReportsAndMeta(keepDates);
+    if (!dirty) loadShiftIntoGrid();
+    if (manual) showToast(`↻ Đã đồng bộ (${state.assy.length} ASSY · ${state.stAuto.length} ST AUTO)!`);
+    else if (prevMaxA && (state.assy.length !== prevMaxA || state.stAuto.length !== prevMaxS)) showToast('✨ Google Sheets có dữ liệu mới — báo cáo đã tự cập nhật!');
+    return true;
+  } catch (e) {
+    if (!silentErr && manual) showToast('⚠ Lỗi tải Google Sheets: ' + e.message);
+    return false;
+  }
+}
+async function pollVersion() {
+  if (!isGsheetReady() || !autoSyncEnabled) return;
+  try {
+    const v = await gsGet('version');
+    const rev = String(v.rev || '');
+    if (lastServerRev && rev && rev !== lastServerRev) { lastServerRev = rev; await refreshFromSource(false); }
+    else if (!lastServerRev && rev) lastServerRev = rev;
+  } catch (_) {}
+}
+function toggleAutoSync() {
+  autoSyncEnabled = !autoSyncEnabled;
+  const p = document.getElementById('btnAutoSync');
+  p.classList.toggle('off', !autoSyncEnabled);
+  document.getElementById('autoSyncLbl').textContent = autoSyncEnabled ? 'Tự cập nhật' : 'Đã tạm dừng';
+  showToast(autoSyncEnabled ? '● Tự động đồng bộ Google Sheets BẬT (mỗi 5 giây)' : '⏸ Đã tạm dừng tự động đồng bộ');
+}
+
+// ===== NAVIGATION =====
+const PAGE_TITLES = {
+  input: 'Input sản lượng hàng ngày',
+  report: 'Báo cáo sản lượng ASSY',
+  compare: 'So Sánh Line ASSY & AUTO',
+  archive: 'Lịch sử toàn bộ dữ liệu',
+  settings: 'Cài đặt Line & UPH TARGET',
+};
+function switchTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-'+name));
+  document.querySelectorAll('.sb-btn[data-tab], .nav-pill[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.getElementById('topPageTitle').textContent = PAGE_TITLES[name] || '';
+  if (name === 'report') renderAssyReport();
+  if (name === 'compare') renderCompareReport();
+  if (name === 'input') { renderInputGrid(); }
+  if (name === 'archive') renderArchive();
+  if (name === 'settings') { renderLineChips(); renderUphTable(); }
+}
+function openInputMode(m) {
+  document.getElementById('inpMode').value = m;
+  onInputFilterChange();
+  switchTab('input');
+}
+
+// ===== DUPLICATES & AGGREGATION =====
+function getStDuplicateSet() {
+  const c = {};
+  for (const r of state.stAuto) {
+    const k = `${r.date}|${normShift(r.shift)}|${r.line.trim().toLowerCase()}|${r.model.trim().toLowerCase()}|${(r.group||'').toUpperCase()}`;
+    c[k] = (c[k]||0) + 1;
+  }
+  const s = new Set();
+  for (const r of state.stAuto) {
+    const k = `${r.date}|${normShift(r.shift)}|${r.line.trim().toLowerCase()}|${r.model.trim().toLowerCase()}|${(r.group||'').toUpperCase()}`;
+    if (c[k] > 1) s.add(r.id);
+  }
+  return s;
+}
+
+function groupAssyRows(rows) {
+  const map = new Map();
+  for (const r of rows) {
+    const k = `${r.model.trim()}|||${r.line.trim()}`;
+    if (!map.has(k)) map.set(k, { model:r.model.trim(), line:r.line.trim(), wt:0, prod:0 });
+    const g = map.get(k); g.wt += +r.wt || 0; g.prod += +r.prod || 0;
+  }
+  const items = Array.from(map.values()).map(g => {
+    const uph100 = lookupUPH(g.model);
+    const uphAvg = g.wt > 0 ? g.prod / g.wt : null;
+    const st = (uphAvg !== null && uph100) ? uphAvg / uph100 : null;
+    return { ...g, uph100, uphAvg, st, isB3: isBlock3(g.model) };
+  });
+  const totalWt = items.reduce((s,x)=>s+x.wt,0);
+  const totalProd = items.reduce((s,x)=>s+x.prod,0);
+  const totalUph = totalWt>0 ? totalProd/totalWt : null;
+  const wST = sub => {
+    let miss=false, n=0, d=0;
+    for (const x of sub) { if (x.prod>0) { if(!x.wt||!x.uph100){miss=true;continue;} n+=x.prod; d+=x.wt*x.uph100; } }
+    return { val: (!miss && d>0) ? n/d : null, miss };
+  };
+  return { items, totalWt, totalProd, totalUph, stAll:wST(items), stNormal:wST(items.filter(x=>!x.isB3)), stB3:wST(items.filter(x=>x.isB3)) };
+}
+
+function refreshReportsAndMeta(keepDates=true) {
+  ensureLines(state);
+  const models = [...new Set(state.uph.map(u=>u.model))].sort();
+  document.getElementById('dlModels').innerHTML = models.map(m=>`<option value="${esc(m)}">`).join('');
+  const lines = [...new Set([...state.lines.map(l=>l.name), ...state.assy.map(r=>r.line), ...state.stAuto.map(r=>r.line)])].sort();
+  document.getElementById('dlLines').innerHTML = lines.map(l=>`<option value="${esc(l)}">`).join('');
+
+  const dupCount = getStDuplicateSet().size;
+  const db = document.getElementById('dupBadge');
+  db.style.display = dupCount ? 'inline' : 'none';
+  db.textContent = dupCount;
+
+  const pop = (id, rows) => {
+    const sel = document.getElementById(id);
+    const dates = [...new Set(rows.map(r=>r.date).filter(Boolean))].sort().reverse();
+    const prev = keepDates ? sel.value : '';
+    sel.innerHTML = dates.length ? dates.map(d=>`<option value="${d}">${fmtDateVN(d)} (${fmtWeek(d)})</option>`).join('') : '<option value="">(Trống)</option>';
+    if (prev && dates.includes(prev)) sel.value = prev;
+    else if (dates.length) sel.value = dates[0];
+  };
+  pop('rptDateSelect', state.assy);
+  pop('cmpDateSelect', state.stAuto);
+
+  const popWk = (selId, cmpId, rows) => {
+    const wks = [...new Set(rows.map(r=>r.date?`${fmtYear(r.date)}-${fmtWeek(r.date)}`:'').filter(Boolean))].sort().reverse();
+    const sel = document.getElementById(selId);
+    const cmp = document.getElementById(cmpId);
+    if (!sel || !cmp) return;
+    const prevS = keepDates ? sel.value : '';
+    const prevC = keepDates ? cmp.value : '';
+    sel.innerHTML = '<option value="AUTO">Theo ngày chọn</option>' + wks.map(w=>`<option value="${w}">${w.split('-')[1]} (${w.split('-')[0]})</option>`).join('');
+    cmp.innerHTML = '<option value="">Không so sánh</option>' + wks.map(w=>`<option value="${w}">${w.split('-')[1]} (${w.split('-')[0]})</option>`).join('');
+    if (prevS && (prevS==='AUTO' || wks.includes(prevS))) sel.value = prevS;
+    if (prevC && wks.includes(prevC)) cmp.value = prevC;
+    else if (wks.length >= 2) cmp.value = wks[1]; // auto-default compare against previous week!
+  };
+  popWk('rptWeekSelect', 'rptWeekCmp', state.assy);
+  popWk('cmpWeekSelect', 'cmpWeekCmp', state.stAuto);
+
+  renderAssyReport();
+  renderCompareReport();
+  renderArchive();
+  renderLineChips();
+  renderUphTable();
+}
+
+function selectLatestAssyDate() { const ds=[...new Set(state.assy.map(r=>r.date))].sort().reverse(); if(ds.length) document.getElementById('rptDateSelect').value=ds[0]; renderAssyReport(); }
+function selectLatestCmpDate() { const ds=[...new Set(state.stAuto.map(r=>r.date))].sort().reverse(); if(ds.length) document.getElementById('cmpDateSelect').value=ds[0]; renderCompareReport(); }
+
+// ===== NEXT.ERP BATCH INPUT GRID (NO HOURLY COLUMNS!) =====
+function onInputFilterChange() {
+  window.__inpDateTouched = true;
+  if (dirty && !confirm('Bạn có thay đổi chưa lưu. Chuyển ngày/ca sẽ bỏ nháp này?')) {
+    return;
+  }
+  loadShiftIntoGrid();
+}
+
+function loadShiftIntoGrid() {
+  const date = document.getElementById('inpDate').value;
+  const shift = document.getElementById('inpShift').value;
+  const mode = document.getElementById('inpMode').value;
+  const src = mode === 'assy' ? state.assy : state.stAuto;
+  gridRows = src
+    .filter(r => r.date === date && normShift(r.shift) === shift)
+    .map(r => ({
+      id: r.id,
+      wt: r.wt,
+      line: r.line,
+      model: r.model,
+      prod: r.prod,
+      group: r.group || defaultGroupForLine(r.line),
+      isNew: false,
+    }));
+  deletedIds = [];
+  dirty = false;
+  renderInputGrid();
+}
+
+function toggleEditMode() {
+  editMode = !editMode;
+  document.getElementById('editToggle').classList.toggle('off', !editMode);
+  document.getElementById('editToggleLbl').textContent = editMode ? 'Chế độ sửa BẬT' : 'Chế độ xem';
+  document.getElementById('gridCard').classList.toggle('readonly', !editMode);
+  document.getElementById('btnAddGridRow').disabled = !editMode;
+  document.getElementById('btnSaveShift').disabled = !editMode;
+  document.getElementById('btnClearDraft').disabled = !editMode;
+  renderInputGrid();
+}
+
+function addGridRow() {
+  const mode = document.getElementById('inpMode').value;
+  const defaultWt = document.getElementById('inpShift').value === 'Ca A' ? 9.67 : 8.17;
+  gridRows.push({ id: null, wt: defaultWt, line: '', model: '', prod: '', group: mode==='st'?'ASSY':'', isNew: true });
+  dirty = true;
+  renderInputGrid();
+  const body = document.getElementById('inpGridBody');
+  if (body.lastElementChild) body.lastElementChild.querySelector('input')?.focus();
+}
+
+function copyFromPrevShift() {
+  const date = document.getElementById('inpDate').value;
+  const shift = document.getElementById('inpShift').value;
+  const mode = document.getElementById('inpMode').value;
+  const src = mode === 'assy' ? state.assy : state.stAuto;
+  const candidates = src.filter(r => normShift(r.shift) === shift && r.date < date);
+  const prevDates = [...new Set(candidates.map(r=>r.date))].sort();
+  if (!prevDates.length) {
+    // fallback any latest date
+    const allD = [...new Set(src.map(r=>r.date).filter(d=>d<date))].sort();
+    if (!allD.length) { showToast('⚠ Chưa có dữ liệu ca trước để lấy mẫu'); return; }
+    const lastD = allD[allD.length-1];
+    const tpl = src.filter(r=>r.date===lastD);
+    gridRows = tpl.map(r => ({ id:null, wt:r.wt, line:r.line, model:r.model, prod:'', group:r.group||defaultGroupForLine(r.line), isNew:true }));
+    dirty = true; renderInputGrid();
+    showToast(`📋 Đã lấy ${gridRows.length} Line từ ngày ${fmtDateVN(lastD)} — nhập Prod Result rồi bấm Lưu!`);
+    return;
+  }
+  const lastD = prevDates[prevDates.length-1];
+  const tpl = candidates.filter(r=>r.date===lastD);
+  gridRows = tpl.map(r => ({ id:null, wt:r.wt, line:r.line, model:r.model, prod:'', group:r.group||defaultGroupForLine(r.line), isNew:true }));
+  dirty = true; renderInputGrid();
+  showToast(`📋 Đã lấy ${gridRows.length} Line từ ${fmtDateVN(lastD)} (${shift}) — chỉ cần nhập Prod Result!`);
+}
+
+function clearUnsavedDraft() {
+  if (!dirty && !gridRows.some(r=>r.isNew)) { showToast('Không có dòng nháp chưa lưu.'); return; }
+  if (!confirm('Hủy các chỉnh sửa chưa lưu và tải lại dữ liệu gốc của ca này?')) return;
+  loadShiftIntoGrid();
+  showToast('Đã hủy nháp');
+}
+
+function updateGridCell(idx, field, val) {
+  const r = gridRows[idx];
+  if (!r) return;
+  if (field === 'wt') r.wt = val === '' ? '' : parseFloat(val);
+  else if (field === 'prod') r.prod = val === '' ? '' : Math.round(parseFloat(val));
+  else if (field === 'line') {
+    r.line = String(val).trim();
+    if (document.getElementById('inpMode').value === 'st' && r.isNew) {
+      r.group = defaultGroupForLine(r.line);
+    }
+  }
+  else r[field] = String(val).trim();
+  dirty = true;
+  // Soft refresh calculated cells without losing focus on active input!
+  updateGridRowCalcs(idx);
+  updateInputSummary();
+}
+
+function deleteGridRow(idx) {
+  const r = gridRows[idx];
+  if (!r) return;
+  if (r.id !== null) deletedIds.push(r.id);
+  gridRows.splice(idx, 1);
+  dirty = true;
+  renderInputGrid();
+}
+
+function computeRowDupFlags() {
+  const mode = document.getElementById('inpMode').value;
+  if (mode !== 'st') return gridRows.map(()=>false);
+  const counts = {};
+  gridRows.forEach(r => {
+    const k = `${(r.line||'').trim().toLowerCase()}|${(r.model||'').trim().toLowerCase()}|${(r.group||'').toUpperCase()}`;
+    if (r.line && r.model && r.group) counts[k] = (counts[k]||0)+1;
+  });
+  return gridRows.map(r => {
+    const k = `${(r.line||'').trim().toLowerCase()}|${(r.model||'').trim().toLowerCase()}|${(r.group||'').toUpperCase()}`;
+    return (counts[k]||0) > 1;
+  });
+}
+
+function updateGridRowCalcs(idx) {
+  const tr = document.querySelector(`#inpGridBody tr[data-idx="${idx}"]`);
+  if (!tr) return;
+  const r = gridRows[idx];
+  const mode = document.getElementById('inpMode').value;
+  const uph100 = lookupUPH(r.model);
+  const uph60 = uph100 ? uph100 * 0.6 : null;
+  const wt = parseFloat(r.wt) || 0;
+  const prod = r.prod === '' || r.prod === null ? NaN : Number(r.prod);
+  const targetQty = (wt > 0 && uph60) ? wt * uph60 : null;
+  const std100 = (wt > 0 && uph100) ? wt * uph100 : null;
+  const uphAvg = (wt > 0 && Number.isFinite(prod)) ? prod / wt : null;
+  const st = (std100 && Number.isFinite(prod)) ? prod / std100 : null;
+
+  const setTxt = (cls, txt, extraClass='') => {
+    const el = tr.querySelector('.'+cls);
+    if (!el) return;
+    el.textContent = txt;
+    if (extraClass !== '') el.className = cls + ' ' + extraClass;
+  };
+  setTxt('c-uph100', uph100 ? fmtNum(uph100,1) : (r.model ? '⚠' : '—'));
+  setTxt('c-uph60', uph60 ? fmtNum(uph60,0) : '—');
+  setTxt('c-target', targetQty ? fmtNum(Math.round(targetQty)) : '—');
+  setTxt('c-std', std100 ? fmtNum(Math.round(std100)) : '—');
+  setTxt('c-uphavg', uphAvg !== null ? fmtNum(uphAvg,0) : '—', uphAvg!==null ? (uphAvg>=240?'cell-uph-high':'cell-uph-low') : 'cell-auto-num');
+  const stEl = tr.querySelector('.c-st');
+  if (stEl) {
+    stEl.innerHTML = st !== null ? `<span class="pill-st ${stClass(st)}">${fmtPct(st,1)}</span>` : '—';
+  }
+  const prodInput = tr.querySelector('.cfrm-input');
+  if (prodInput) {
+    prodInput.classList.toggle('ok', targetQty !== null && Number.isFinite(prod) && prod >= targetQty);
+  }
+  if (mode === 'st') {
+    const dups = computeRowDupFlags();
+    gridRows.forEach((_, i) => {
+      const rowTr = document.querySelector(`#inpGridBody tr[data-idx="${i}"]`);
+      if (rowTr) {
+        rowTr.classList.toggle('row-dup', dups[i]);
+        const stCell = rowTr.querySelector('.c-chk');
+        if (stCell) stCell.innerHTML = dups[i] ? '<span class="pill-st st-yellow">TRÙNG!</span>' : (lookupUPH(gridRows[i].model)?'<span style="color:#15803d;font-weight:700">OK</span>':'<span class="pill-st st-red">Thiếu UPH</span>');
+      }
+    });
+  } else {
+    const stCell = tr.querySelector('.c-chk');
+    if (stCell) stCell.innerHTML = uph100 ? '<span style="color:#15803d;font-weight:700">OK</span>' : (r.model ? '<span class="pill-st st-red">Thiếu UPH</span>' : '—');
+  }
+}
+
+function updateInputSummary() {
+  const date = document.getElementById('inpDate').value;
+  const shift = document.getElementById('inpShift').value;
+  let totalTarget60 = 0, totalOut = 0, totalWt = 0, totalStd = 0;
+  for (const r of gridRows) {
+    const wt = parseFloat(r.wt) || 0;
+    const prod = parseFloat(r.prod);
+    const u = lookupUPH(r.model);
+    if (wt > 0 && Number.isFinite(prod) && prod > 0) {
+      totalWt += wt; totalOut += prod;
+      if (u) { totalTarget60 += wt * u * 0.6; totalStd += wt * u; }
+    }
+  }
+  const avgUph = totalWt > 0 ? totalOut / totalWt : null;
+  const st = totalStd > 0 ? totalOut / totalStd : null;
+  const pctTarget = totalTarget60 > 0 ? (totalOut / totalTarget60 * 100) : null;
+  document.getElementById('inpSummary').innerHTML = `
+    <span>📅 ${fmtDateDash(date)} (${shift})</span>
+    <span class="sum-blue">🎯 Target: ${fmtNum(Math.round(totalTarget60))}</span>
+    <span class="sum-green">✅ Output: ${fmtNum(Math.round(totalOut))}</span>
+    <span class="sum-orange">⚡ UPH: ${avgUph ? fmtNum(avgUph,0) : '—'}</span>
+    <span class="${st===null?'':(st>0.6?'sum-green':(st>=0.5?'sum-orange':'sum-red'))}">↻ ST: ${st!==null?fmtPct(st,1):'—'}${pctTarget!==null?` (${pctTarget.toFixed(1)}% Tgt)`:''}</span>
+  `;
+  const dups = computeRowDupFlags();
+  const dupN = dups.filter(Boolean).length;
+  document.getElementById('inpAlert').innerHTML = dupN
+    ? `<div class="alert-bar"><span>⚠ Phát hiện <b>${dupN} dòng trùng</b> (cùng Line + Model + Nhóm) trong ca này! Kiểm tra cột <b>Nhóm</b> (ASSY / AUTO) trước khi lưu.</span></div>`
+    : '';
+  document.getElementById('inpGridStatus').textContent = dirty
+    ? `● Có thay đổi chưa lưu (${gridRows.length} dòng) — bấm "Lưu dữ liệu" để cập nhật ngay!`
+    : `Đang hiển thị ${gridRows.length} dòng đã lưu · Không nhập theo giờ (chỉ tổng ca).`;
+}
+
+function renderInputGrid() {
+  const mode = document.getElementById('inpMode').value;
+  const head = document.getElementById('inpGridHead');
+  const body = document.getElementById('inpGridBody');
+  const dis = editMode ? '' : 'disabled';
+
+  if (mode === 'assy') {
+    head.innerHTML = `<tr>
+      <th style="width:76px">WT (h)<span class="req">*</span></th>
+      <th style="min-width:105px">Line<span class="req">*</span></th>
+      <th style="min-width:130px">Model<span class="req">*</span></th>
+      <th style="width:78px">UPH 100%</th>
+      <th style="width:74px">Target (60%)</th>
+      <th style="width:90px">S.Lượng Target</th>
+      <th style="width:105px">Prod Result<span class="req">*</span></th>
+      <th style="width:76px">UPH Avg</th>
+      <th style="width:74px">ST %</th>
+      <th style="width:78px">Check</th>
+      <th style="width:36px"></th>
+    </tr>`;
+  } else {
+    head.innerHTML = `<tr>
+      <th style="width:74px">WT (h)<span class="req">*</span></th>
+      <th style="min-width:100px">Line<span class="req">*</span></th>
+      <th style="width:86px">Nhóm<span class="req">*</span></th>
+      <th style="min-width:125px">Model<span class="req">*</span></th>
+      <th style="width:76px">UPH 100%</th>
+      <th style="width:86px">SL chuẩn 100%</th>
+      <th style="width:86px">Target (60%)</th>
+      <th style="width:102px">Prod Result<span class="req">*</span></th>
+      <th style="width:72px">UPH Avg</th>
+      <th style="width:72px">ST %</th>
+      <th style="width:80px">Check</th>
+      <th style="width:36px"></th>
+    </tr>`;
+  }
+
+  if (!gridRows.length) {
+    body.innerHTML = `<tr><td colspan="12" style="padding:26px;color:#64748b">
+      Chưa có dữ liệu cho ca này. Bấm <b>"📋 Lấy Line ca trước"</b> hoặc <b>"+ Thêm dòng"</b> để bắt đầu nhập nhanh!
+    </td></tr>`;
+    updateInputSummary();
+    return;
+  }
+
+  const dups = computeRowDupFlags();
+  body.innerHTML = gridRows.map((r, i) => {
+    const uph100 = lookupUPH(r.model);
+    const uph60 = uph100 ? uph100*0.6 : null;
+    const wt = parseFloat(r.wt) || 0;
+    const prod = r.prod === '' || r.prod === null ? NaN : Number(r.prod);
+    const tgt = (wt>0 && uph60) ? wt*uph60 : null;
+    const std = (wt>0 && uph100) ? wt*uph100 : null;
+    const uphAvg = (wt>0 && Number.isFinite(prod)) ? prod/wt : null;
+    const st = (std && Number.isFinite(prod)) ? prod/std : null;
+    const okCfrm = (tgt !== null && Number.isFinite(prod) && prod >= tgt) ? ' ok' : '';
+    const trCls = dups[i] ? 'row-dup' : (r.isNew ? 'row-new' : '');
+
+    if (mode === 'assy') {
+      return `<tr data-idx="${i}" class="${trCls}">
+        <td><input type="number" step="0.01" min="0.01" value="${r.wt??''}" ${dis} oninput="updateGridCell(${i},'wt',this.value)"></td>
+        <td><input type="text" list="dlLines" value="${esc(r.line)}" placeholder="Line..." ${dis} oninput="updateGridCell(${i},'line',this.value)"></td>
+        <td><input type="text" list="dlModels" value="${esc(r.model)}" placeholder="Model..." ${dis} oninput="updateGridCell(${i},'model',this.value)"></td>
+        <td class="cell-auto-num c-uph100">${uph100?fmtNum(uph100,1):(r.model?'⚠':'—')}</td>
+        <td class="cell-auto-blue c-uph60">${uph60?fmtNum(uph60,0):'—'}</td>
+        <td class="cell-auto-blue c-target">${tgt?fmtNum(Math.round(tgt)):'—'}</td>
+        <td><input type="number" step="1" min="0" class="cfrm-input${okCfrm}" value="${r.prod??''}" placeholder="SL..." ${dis} oninput="updateGridCell(${i},'prod',this.value)"></td>
+        <td class="${uphAvg!==null?(uphAvg>=240?'cell-uph-high':'cell-uph-low'):'cell-auto-num'} c-uphavg">${uphAvg!==null?fmtNum(uphAvg,0):'—'}</td>
+        <td class="c-st">${st!==null?`<span class="pill-st ${stClass(st)}">${fmtPct(st,1)}</span>`:'—'}</td>
+        <td class="c-chk">${uph100?'<span style="color:#15803d;font-weight:700">OK</span>':(r.model?'<span class="pill-st st-red">Thiếu UPH</span>':'—')}</td>
+        <td><button type="button" class="row-del" ${dis} onclick="deleteGridRow(${i})" title="Xóa dòng">✕</button></td>
+      </tr>`;
+    }
+    return `<tr data-idx="${i}" class="${trCls}">
+      <td><input type="number" step="0.01" min="0.01" value="${r.wt??''}" ${dis} oninput="updateGridCell(${i},'wt',this.value)"></td>
+      <td><input type="text" list="dlLines" value="${esc(r.line)}" placeholder="Line..." ${dis} oninput="updateGridCell(${i},'line',this.value)"></td>
+      <td><select ${dis} onchange="updateGridCell(${i},'group',this.value)" style="font-weight:700">
+        <option value="ASSY" ${(r.group||'').toUpperCase()==='ASSY'?'selected':''}>ASSY</option>
+        <option value="AUTO" ${(r.group||'').toUpperCase()==='AUTO'?'selected':''}>AUTO</option>
+      </select></td>
+      <td><input type="text" list="dlModels" value="${esc(r.model)}" placeholder="Model..." ${dis} oninput="updateGridCell(${i},'model',this.value)"></td>
+      <td class="cell-auto-num c-uph100">${uph100?fmtNum(uph100,1):(r.model?'⚠':'—')}</td>
+      <td class="cell-auto-num c-std">${std?fmtNum(Math.round(std)):'—'}</td>
+      <td class="cell-auto-blue c-target">${tgt?fmtNum(Math.round(tgt)):'—'}</td>
+      <td><input type="number" step="1" min="0" class="cfrm-input${okCfrm}" value="${r.prod??''}" placeholder="SL..." ${dis} oninput="updateGridCell(${i},'prod',this.value)"></td>
+      <td class="${uphAvg!==null?(uphAvg>=240?'cell-uph-high':'cell-uph-low'):'cell-auto-num'} c-uphavg">${uphAvg!==null?fmtNum(uphAvg,0):'—'}</td>
+      <td class="c-st">${st!==null?`<span class="pill-st ${stClass(st)}">${fmtPct(st,1)}</span>`:'—'}</td>
+      <td class="c-chk">${dups[i]?'<span class="pill-st st-yellow">TRÙNG!</span>':(uph100?'<span style="color:#15803d;font-weight:700">OK</span>':'<span class="pill-st st-red">Thiếu UPH</span>')}</td>
+      <td><button type="button" class="row-del" ${dis} onclick="deleteGridRow(${i})" title="Xóa dòng">✕</button></td>
+    </tr>`;
+  }).join('');
+  updateInputSummary();
+}
+
+async function saveShiftBatch() {
+  const date = document.getElementById('inpDate').value;
+  const shift = document.getElementById('inpShift').value;
+  const mode = document.getElementById('inpMode').value;
+  if (!date) { showToast('⚠ Vui lòng chọn Ngày Plan!'); return; }
+  const validRows = gridRows.filter(r => r.line && r.model && parseFloat(r.wt) > 0 && r.prod !== '' && parseFloat(r.prod) >= 0);
+  if (!validRows.length && !deletedIds.length) { showToast('⚠ Chưa có dòng hợp lệ nào để lưu (nhập đủ WT, Line, Model, Prod Result).'); return; }
+
+  if (!isGsheetReady()) { openSheetConfigModal(); showToast('⚠ Vui lòng kết nối Google Sheets trước khi lưu!'); return; }
+  if (IS_SERVER) {
+    try {
+      showToast('⏳ Đang lưu lên Google Sheets...');
+      const res = await apiReq('/api/save-shift', 'POST', { mode, date, shift, rows: validRows, deletedIds });
+      dirty = false; deletedIds = [];
+      await refreshFromSource(false);
+      const _selEl = document.getElementById(mode==='assy'?'rptDateSelect':'cmpDateSelect'); if ([..._selEl.options].some(o=>o.value===date)) _selEl.value = date;
+      renderAssyReport(); renderCompareReport();
+      showToast(`💾 Đã lưu ${res.saved} dòng (${fmtDateVN(date)} · ${shift}) — báo cáo đã tự cập nhật!`);
+    } catch (e) { showToast('⚠ Lỗi lưu: ' + e.message); }
+  } else {
+    const key = mode === 'assy' ? 'assy' : 'stAuto';
+    if (deletedIds.length) {
+      const dset = new Set(deletedIds);
+      state[key] = state[key].filter(r => !dset.has(r.id));
+    }
+    let nid = nextId(state[key]);
+    for (const r of validRows) {
+      const existing = r.id !== null ? state[key].find(x => x.id === r.id) : null;
+      if (existing) {
+        Object.assign(existing, { date, shift, line:r.line.trim(), model:r.model.trim(), wt:+r.wt, prod:Math.round(+r.prod) });
+        if (mode==='st') existing.group = (r.group||'ASSY').toUpperCase();
+      } else {
+        const item = { id:nid++, date, shift, line:r.line.trim(), model:r.model.trim(), wt:+r.wt, prod:Math.round(+r.prod) };
+        if (mode==='st') item.group = (r.group||'ASSY').toUpperCase();
+        state[key].push(item);
+      }
+      if (!state.lines.some(x=>x.name.toLowerCase()===r.line.trim().toLowerCase())) {
+        state.lines.push({ name:r.line.trim(), defaultGroup: mode==='st'?(r.group||'ASSY'):'ASSY' });
+      }
+    }
+    state.lines.sort((a,b)=>a.name.localeCompare(b.name));
+    dirty = false; deletedIds = [];
+    saveLocal();
+    refreshReportsAndMeta(false);
+    loadShiftIntoGrid();
+    showToast(`💾 Đã lưu ${validRows.length} dòng — báo cáo đã tự cập nhật!`);
+  }
+}
+
+async function copyShiftZalo() {
+  const date = document.getElementById('inpDate').value;
+  const shift = document.getElementById('inpShift').value;
+  const mode = document.getElementById('inpMode').value;
+  const rows = gridRows.filter(r => r.line && r.model && +r.wt > 0 && r.prod !== '');
+  if (!rows.length) { showToast('⚠ Chưa có dữ liệu ca này!'); return; }
+  const cv = document.getElementById('zaloCanvas'), ctx = cv.getContext('2d'), dpr = 2, pad = 10;
+  const cw = mode === 'st' ? [92, 62, 118, 58, 66, 66, 62, 60] : [96, 126, 62, 68, 70, 62, 62];
+  const tw = cw.reduce((a,b)=>a+b,0), rh = 22;
+  const th = pad*2 + 40 + 24 + (rows.length + 1)*rh;
+  cv.width = (tw + pad*2)*dpr; cv.height = th*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle = '#fff'; ctx.fillRect(0,0,tw+pad*2,th);
+  let y = pad;
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4; ctx.strokeRect(pad,y,tw,40);
+  drawLogo(ctx, pad+6, y+5, 30);
+  ctx.fillStyle = '#0b2e59'; ctx.font = 'bold 14px "Segoe UI",Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(`SẢN LƯỢNG ${mode==='assy'?'ASSY':'ASSY / AUTO'} · ${fmtDateVN(date)} (${shift})`, pad+tw/2+18, y+20);
+  y += 40;
+  const hdrs = mode === 'st' ? ['Line','Nhóm','Model','WT (h)','Target','Prod','UPH','ST %'] : ['Line','Model','WT (h)','Target','Prod','UPH','ST %'];
+  let x = pad; hdrs.forEach((h,i)=>{ drawCell(ctx,x,y,cw[i],24,h,{bg:'#e2efda',bold:true,size:10}); x+=cw[i]; }); y += 24;
+  let tWt=0, tP=0, tStd=0, tTgt=0;
+  rows.forEach(r => {
+    const u=lookupUPH(r.model), wt=+r.wt, p=+r.prod, uph=p/wt, st=u?uph/u:null, tgt=u?wt*u*0.6:null;
+    tWt+=wt; tP+=p; if(u){tStd+=wt*u; tTgt+=tgt;}
+    const sc = stCol(st);
+    const vals = mode === 'st'
+      ? [r.line, r.group, r.model, fmtNum(wt,2), tgt?fmtNum(Math.round(tgt)):'', fmtNum(p), fmtNum(uph,0), fmtPct(st,1)]
+      : [r.line, r.model, fmtNum(wt,2), tgt?fmtNum(Math.round(tgt)):'', fmtNum(p), fmtNum(uph,0), fmtPct(st,1)];
+    x = pad; vals.forEach((v,i)=>{
+      const isSt = i === vals.length - 1;
+      const isUph = i === vals.length - 2;
+      drawCell(ctx,x,y,cw[i],rh,v,{bg:isSt?sc.bg:'#fff',color:isSt?sc.c:(isUph?(uph>=240?'#007020':'#b91c1c'):'#0f172a'),bold:isSt||isUph||i===0,align:(i>=2+(mode==='st'?1:0)&&!isSt)?'right':'center',size:10});
+      x += cw[i];
+    }); y += rh;
+  });
+  const sAll = tStd>0 ? tP/tStd : null, uAll = tWt>0 ? tP/tWt : 0, scA = stCol(sAll);
+  const tVals = mode === 'st'
+    ? ['TOTAL','','',fmtNum(tWt,2),tTgt?fmtNum(Math.round(tTgt)):'',fmtNum(tP),fmtNum(uAll,0),fmtPct(sAll,1)]
+    : ['TOTAL','',fmtNum(tWt,2),tTgt?fmtNum(Math.round(tTgt)):'',fmtNum(tP),fmtNum(uAll,0),fmtPct(sAll,1)];
+  x = pad; tVals.forEach((v,i)=>{ const isSt=i===tVals.length-1; drawCell(ctx,x,y,cw[i],rh,v,{bg:isSt?scA.bg:'#e2efda',color:isSt?scA.c:'#0f172a',bold:true,align:(i>=2+(mode==='st'?1:0)&&!isSt)?'right':'center',size:10,sepT:true}); x+=cw[i]; });
+  try {
+    const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    showToast('📷 Đã copy ảnh ca này — vào Zalo bấm Ctrl+V!');
+  } catch (_) {
+    const a = document.createElement('a'); a.download = `ca_${date}_${shift}.png`; a.href = cv.toDataURL('image/png'); a.click();
+    showToast('⬇ Đã tải ảnh PNG ca này!');
+  }
+}
+
+// ===== RENDER BÁO CÁO ASSY =====
+
+// ===== V5 DYNAMIC PERIOD BUILDER (prev+curr Month / Week / Day; 1 col if no prev data) =====
+function wkKeyOf(iso) { return iso ? `${fmtYear(iso)}-${fmtWeek(iso)}` : ''; }
+
+function buildDynamicPeriods(allRows, selDate, wkSelVal, wkCmpVal) {
+  if (!selDate) return [];
+  const activeMk = monthKey(selDate);
+  const activeWkKey = (!wkSelVal || wkSelVal === 'AUTO') ? wkKeyOf(selDate) : wkSelVal;
+
+  // Previous Month (latest YYYY-MM < activeMk with data)
+  const prevMonths = [...new Set(allRows.map(r => monthKey(r.date)).filter(m => m && m < activeMk))].sort();
+  const prevMk = prevMonths.length ? prevMonths[prevMonths.length - 1] : null;
+
+  // Previous Week (explicit wkCmpVal if valid & != activeWkKey, else latest week < activeWkKey with data)
+  const allWks = [...new Set(allRows.map(r => wkKeyOf(r.date)).filter(Boolean))].sort();
+  let prevWkKey = null;
+  if (wkCmpVal && wkCmpVal !== activeWkKey && allWks.includes(wkCmpVal)) {
+    prevWkKey = wkCmpVal;
+  } else {
+    const olderWks = allWks.filter(w => w < activeWkKey);
+    prevWkKey = olderWks.length ? olderWks[olderWks.length - 1] : null;
+  }
+
+  // Previous Day (latest date < selDate with data)
+  const olderDays = [...new Set(allRows.map(r => r.date).filter(d => d && d < selDate))].sort();
+  const prevDate = olderDays.length ? olderDays[olderDays.length - 1] : null;
+
+  const fmtMkLbl = mk => `M${parseInt(mk.split('-')[1],10)}`;
+  const fmtWkLbl = wk => wk.split('-')[1] || wk;
+
+  const list = [];
+  // MONTH group
+  if (prevMk) {
+    const pRows = allRows.filter(r => monthKey(r.date) === prevMk);
+    if (pRows.length) list.push({ id:'m_prev', group:'THÁNG', groupCls:'', title:fmtMkLbl(prevMk), isPrev:true, isGroupStart:true, rows:pRows });
+  }
+  list.push({ id:'m_curr', group:'THÁNG', groupCls:'', title:fmtMkLbl(activeMk), isPrev:false, isGroupStart:!prevMk, rows:allRows.filter(r => monthKey(r.date) === activeMk && r.date <= selDate) });
+
+  // WEEK group
+  const currWkRows = allRows.filter(r => (!wkSelVal || wkSelVal === 'AUTO') ? (wkKeyOf(r.date) === activeWkKey && r.date <= selDate) : (wkKeyOf(r.date) === activeWkKey));
+  if (prevWkKey) {
+    const pwRows = allRows.filter(r => wkKeyOf(r.date) === prevWkKey);
+    if (pwRows.length) list.push({ id:'w_prev', group:'TUẦN', groupCls:'grp-week', title:fmtWkLbl(prevWkKey), isPrev:true, isGroupStart:true, rows:pwRows });
+  }
+  list.push({ id:'w_curr', group:'TUẦN', groupCls:'grp-week', title:fmtWkLbl(activeWkKey), isPrev:false, isGroupStart:!prevWkKey, rows:currWkRows });
+
+  // DAY group
+  const fmtDM = iso => { const [,m,d]=iso.split('-'); return `${d}/${m}`; };
+  if (prevDate) {
+    const pdRows = allRows.filter(r => r.date === prevDate);
+    if (pdRows.length) list.push({ id:'d_prev', group:'NGÀY', groupCls:'grp-day', title:fmtDM(prevDate), isPrev:true, isGroupStart:true, rows:pdRows });
+  }
+  list.push({ id:'d_curr', group:'NGÀY', groupCls:'grp-day', title:fmtDM(selDate), isPrev:false, isGroupStart:!prevDate, rows:allRows.filter(r => r.date === selDate) });
+
+  // Clean groupStart flags (first of each group label)
+  let prevG = null;
+  list.forEach(p => { p.isGroupStart = (p.group !== prevG); prevG = p.group; });
+  return list;
+}
+
+function buildGroupHeaderHtml(periods) {
+  const groups = [];
+  for (const p of periods) {
+    if (!groups.length || groups[groups.length-1].label !== p.group) {
+      groups.push({ label:p.group, cls:p.groupCls, count:1 });
+    } else groups[groups.length-1].count++;
+  }
+  return groups.map(g => `<th colspan="${g.count*6}" class="grp-sep ${g.cls}">${g.label} (${g.count === 2 ? 'Trước / Sau' : '1 cột'})</th>`).join('');
+}
+
+function renderAssyReport() {
+  const selDate = document.getElementById('rptDateSelect').value;
+  const banner = document.getElementById('rptBannerDate');
+  const wrap = document.getElementById('rptTableWrap');
+  const kpiDiv = document.getElementById('rptKpis');
+  const alertDiv = document.getElementById('rptAlert');
+  if (!selDate) { banner.textContent='CHƯA CÓ DỮ LIỆU'; wrap.innerHTML='<div style="padding:24px;text-align:center;color:#64748b">Chưa có dữ liệu ASSY.</div>'; kpiDiv.innerHTML=''; return; }
+  banner.textContent = `DỮ LIỆU ĐẾN ${fmtDateVN(selDate)}`;
+  const mk = monthKey(selDate), yr = fmtYear(selDate);
+  const wkSelVal = document.getElementById('rptWeekSelect')?.value || 'AUTO';
+  const wkCmpVal = document.getElementById('rptWeekCmp')?.value || '';
+  const periods = buildDynamicPeriods(state.assy, selDate, wkSelVal, wkCmpVal);
+
+  const pMC = periods.find(p => p.id === 'm_curr');
+  const pWC = periods.find(p => p.id === 'w_curr');
+  const pWP = periods.find(p => p.id === 'w_prev');
+  const pDC = periods.find(p => p.id === 'd_curr');
+
+  const secTotal = periods.map(p => groupAssyRows(p.rows));
+  const secCaA   = periods.map(p => groupAssyRows(p.rows.filter(r => normShift(r.shift) === 'Ca A')));
+  const secCaC   = periods.map(p => groupAssyRows(p.rows.filter(r => normShift(r.shift) === 'Ca C')));
+
+  const miss = [...new Set(state.assy.filter(r => !lookupUPH(r.model)).map(r => r.model))];
+  alertDiv.innerHTML = miss.length ? `<div class="alert-bar danger no-print"><span>⚠ Model chưa có trong UPH TARGET: <b>${esc(miss.join(', '))}</b></span><button class="btn btn-sm" onclick="switchTab('settings')">Cài đặt UPH</button></div>` : '';
+
+  const mAll = groupAssyRows(pMC.rows), wAll = groupAssyRows(pWC.rows), dAll = groupAssyRows(pDC.rows);
+  const cAD = groupAssyRows(pDC.rows.filter(r=>normShift(r.shift)==='Ca A'));
+  const cCD = groupAssyRows(pDC.rows.filter(r=>normShift(r.shift)==='Ca C'));
+
+  kpiDiv.innerHTML = `
+    <div class="kpi-mini"><div class="lbl">Tháng ${pMC.title}</div><div class="val">${fmtNum(mAll.totalProd)} <small style="font-weight:500">pcs</small></div><div class="sub">${fmtNum(mAll.totalWt,2)}h · UPH ${fmtNum(mAll.totalUph)} · ST ${fmtPct(mAll.stAll.val)}</div></div>
+    <div class="kpi-mini green"><div class="lbl">Tuần ${pWC.title}</div><div class="val">${fmtNum(wAll.totalProd)} <small style="font-weight:500">pcs</small></div><div class="sub">${fmtNum(wAll.totalWt,2)}h · UPH ${fmtNum(wAll.totalUph)} · ST ${fmtPct(wAll.stAll.val)}</div></div>
+    <div class="kpi-mini ${dAll.stAll.val>0.6?'green':(dAll.stAll.val>=0.5?'orange':'red')}"><div class="lbl">Ngày ${fmtDateVN(selDate)}</div><div class="val">${fmtNum(dAll.totalProd)} <small style="font-weight:500">pcs</small></div><div class="sub">${fmtNum(dAll.totalWt,2)}h · UPH ${fmtNum(dAll.totalUph)} · ST ${fmtPct(dAll.stAll.val)}</div></div>
+    <div class="kpi-mini"><div class="lbl">Ca A (${fmtDateVN(selDate)})</div><div class="val">${fmtNum(cAD.totalProd)} <small style="font-weight:500">pcs</small></div><div class="sub">UPH ${fmtNum(cAD.totalUph)} · ST ${fmtPct(cAD.stAll.val)}</div></div>
+    <div class="kpi-mini"><div class="lbl">Ca C (${fmtDateVN(selDate)})</div><div class="val">${fmtNum(cCD.totalProd)} <small style="font-weight:500">pcs</small></div><div class="sub">UPH ${fmtNum(cCD.totalUph)} · ST ${fmtPct(cCD.stAll.val)}</div></div>
+  `;
+
+  const cmpStrip = document.getElementById('rptWeekCmpStrip');
+  if (cmpStrip) {
+    if (pWP) {
+      const wA = wAll, wB = groupAssyRows(pWP.rows);
+      const dProd = wA.totalProd - wB.totalProd;
+      const dProdPct = wB.totalProd > 0 ? (dProd / wB.totalProd * 100) : null;
+      const dWt = wA.totalWt - wB.totalWt;
+      const dUph = (wA.totalUph !== null && wB.totalUph !== null) ? (wA.totalUph - wB.totalUph) : null;
+      const dSt = (wA.stAll.val !== null && wB.stAll.val !== null) ? ((wA.stAll.val - wB.stAll.val) * 100) : null;
+      const dNor = (wA.stNormal.val !== null && wB.stNormal.val !== null) ? ((wA.stNormal.val - wB.stNormal.val) * 100) : null;
+      const dB3 = (wA.stB3.val !== null && wB.stB3.val !== null) ? ((wA.stB3.val - wB.stB3.val) * 100) : null;
+      const dl = (v, unit='', dec=1) => v===null ? '—' : `<span class="${v>=0?'wk-delta-up':'wk-delta-dn'}">${v>0?'+':''}${v.toFixed(dec)}${unit}</span>`;
+      cmpStrip.innerHTML = `<div class="wk-cmp-card">
+        <span class="wk-cmp-title">📊 So sánh tuần ${pWC.title} vs ${pWP.title}:</span>
+        <span class="wk-chip">SL: ${fmtNum(wA.totalProd)} vs ${fmtNum(wB.totalProd)} (${dProd>=0?'+':''}${fmtNum(dProd)}${dProdPct!==null?' / '+(dProdPct>=0?'+':'')+dProdPct.toFixed(1)+'%':''})</span>
+        <span class="wk-chip">WT: ${fmtNum(wA.totalWt,1)}h vs ${fmtNum(wB.totalWt,1)}h (${dl(dWt,'h',1)})</span>
+        <span class="wk-chip">UPH: ${fmtNum(wA.totalUph)} vs ${fmtNum(wB.totalUph)} (${dl(dUph,'',0)})</span>
+        <span class="wk-chip">ST%: ${fmtPct(wA.stAll.val,1)} vs ${fmtPct(wB.stAll.val,1)} (${dl(dSt,' đ%',1)})</span>
+        <span class="wk-chip">Normal: ${dl(dNor,' đ%',1)}</span>
+        <span class="wk-chip">Block 3: ${dl(dB3,' đ%',1)}</span>
+      </div>`;
+    } else { cmpStrip.innerHTML = ''; }
+  }
+
+  const sepClsOf = p => p.isGroupStart ? 'grp-sep' : 'sub-sep';
+  const cells = (it, isTot, t, sepCls) => isTot
+    ? `<td class="${sepCls}" style="font-weight:800">TOTAL</td><td></td><td class="num">${fmtNum(t.totalWt,2)}</td><td class="num">${fmtNum(t.totalProd)}</td><td class="num ${uphClass(t.totalUph)}">${fmtNum(t.totalUph)}</td><td class="${stClass(t.stAll.val)}">${fmtPct(t.stAll.val)}</td>`
+    : (!it ? `<td class="${sepCls}"></td><td></td><td></td><td></td><td></td><td></td>`
+      : `<td class="${sepCls}" style="font-weight:700">${esc(it.model)}</td><td>${esc(it.line)}</td><td class="num">${fmtNum(it.wt,2)}</td><td class="num">${fmtNum(it.prod)}</td><td class="num ${uphClass(it.uphAvg)}">${fmtNum(it.uphAvg)}</td><td class="${stClass(it.st)}">${fmtPct(it.st)}</td>`);
+
+  const renderSec = (arr, lbl, cls) => {
+    const n = Math.max(...arr.map(x => x.items.length), 1);
+    let h = `<tr class="sec-top total-row"><td rowspan="${n+1}" class="${cls}">${lbl}</td>${arr.map((t,pi)=>cells(null,true,t,sepClsOf(periods[pi]))).join('')}</tr>`;
+    for (let i=0;i<n;i++) {
+      h += `<tr>${arr.map((t,pi)=>cells(t.items[i],false,null,sepClsOf(periods[pi]))).join('')}</tr>`;
+    }
+    return h;
+  };
+
+  const kpiCells = periods.map((p, pi) => {
+    const t = secTotal[pi];
+    return `<td class="${sepClsOf(p)}" colspan="2" style="text-align:right">Nor:</td><td class="kpi-pill">${fmtPct(t.stNormal.val)}</td><td style="text-align:right">B3:</td><td class="kpi-pill" colspan="2">${fmtPct(t.stB3.val)}</td>`;
+  }).join('');
+
+  const perHdr = periods.map(p => `<th class="${sepClsOf(p)} ph-${p.id}" colspan="6">${p.title}</th>`).join('');
+  const colHdr = periods.map(p => `<th class="${sepClsOf(p)}">Model</th><th>Line</th><th>WT</th><th>SL</th><th>UPH</th><th>ST%</th>`).join('');
+
+  wrap.innerHTML = `<table class="rpt-table multi-pairs"><thead>
+    <tr class="rpt-kpi-strip"><td style="background:#f8fafc"></td>${kpiCells}</tr>
+    <tr class="rpt-hdr-period"><th>Năm ${yr}</th>${perHdr}</tr>
+    <tr class="rpt-hdr-cols"><th>Ca</th>${colHdr}</tr>
+  </thead><tbody>
+    ${renderSec(secTotal,'TOTAL<br>TRONG<br>NGÀY','sec-label-total')}
+    ${renderSec(secCaA,'Ca A','sec-label-caa')}
+    ${renderSec(secCaC,'Ca C','sec-label-cac')}
+  </tbody></table>`;
+}
+
+// ===== RENDER SO SÁNH ASSY / AUTO =====
+function renderCompareReport() {
+  const selDate = document.getElementById('cmpDateSelect').value;
+  const meta = document.getElementById('cmpHeaderMeta');
+  const wrap = document.getElementById('cmpTableWrap');
+  const kpiDiv = document.getElementById('cmpKpis');
+  const alertDiv = document.getElementById('cmpAlert');
+  const chartSvg = document.getElementById('cmpChartSvg');
+  if (!selDate) { meta.textContent='Chưa có dữ liệu'; wrap.innerHTML=''; kpiDiv.innerHTML=''; chartSvg.innerHTML=''; return; }
+
+  const wkSelVal = document.getElementById('cmpWeekSelect')?.value || 'AUTO';
+  const wkCmpVal = document.getElementById('cmpWeekCmp')?.value || '';
+  const periods = buildDynamicPeriods(state.stAuto, selDate, wkSelVal, wkCmpVal);
+  const pMC = periods.find(p => p.id === 'm_curr');
+  const pMP = periods.find(p => p.id === 'm_prev');
+  const pWC = periods.find(p => p.id === 'w_curr');
+  const pWP = periods.find(p => p.id === 'w_prev');
+  const pDC = periods.find(p => p.id === 'd_curr');
+
+  const dupIds = getStDuplicateSet();
+  alertDiv.innerHTML = dupIds.size
+    ? `<div class="alert-bar no-print"><span>⚠ Có <b>${dupIds.size} dòng nghi trùng</b> (cùng Ngày/Ca/Line/Model/Nhóm) trong <b>data ST AUTO</b>.</span><button class="btn btn-sm" onclick="openInputMode('st')">Kiểm tra &amp; Sửa ngay</button></div>` : '';
+
+  const cntTxt = (prev, curr) => prev ? `${prev.title} | ${curr.title}` : `${curr.title}`;
+  meta.innerHTML = `<span>Tháng: <b>${cntTxt(pMP, pMC)}</b></span><span>Tuần: <b>${cntTxt(pWP, pWC)}</b></span><span>Ngày: <b>${cntTxt(periods.find(p=>p.id==='d_prev'), pDC)}</b></span><span style="color:#64748b">Tự ẩn cột trước nếu chưa có dữ liệu</span>`;
+
+  const allVisRows = periods.flatMap(p => p.rows);
+  const getKeys = sh => {
+    const seen = new Set(), out = [];
+    // Order starting from current month/period rows first so pairing stays consistent
+    const ordered = [...pMC.rows, ...allVisRows];
+    for (const r of ordered) {
+      if (sh && normShift(r.shift) !== sh) continue;
+      const g = (r.group||'').toUpperCase(); if (!g) continue;
+      const k = `${r.model.trim()}|||${r.line.trim()}|||${g}`;
+      if (!seen.has(k)) { seen.add(k); out.push({ model:r.model.trim(), line:r.line.trim(), group:g }); }
+    }
+    return out;
+  };
+  const calcP = (rows, k) => {
+    let wt=0, prod=0, std=0;
+    for (const r of rows) {
+      if (r.model.trim()!==k.model || r.line.trim()!==k.line || (r.group||'').toUpperCase()!==k.group) continue;
+      const u=lookupUPH(r.model); if(r.wt>0 && u){wt+=+r.wt; prod+=+r.prod; std+=+r.wt*u;}
+    }
+    return (wt>0 && std>0) ? {wt, prod, uph:prod/wt, st:prod/std} : null;
+  };
+  const calcGrp = (rows, grp) => {
+    let prod=0, std=0;
+    for (const r of rows) {
+      if((r.group||'').toUpperCase()!==grp) continue;
+      const u=lookupUPH(r.model); if(r.wt>0 && u){prod+=+r.prod; std+=+r.wt*u;}
+    }
+    return std>0 ? prod/std : null;
+  };
+
+  const mA=calcGrp(pMC.rows,'ASSY'), mU=calcGrp(pMC.rows,'AUTO');
+  const wA=calcGrp(pWC.rows,'ASSY'), wU=calcGrp(pWC.rows,'AUTO');
+  const dA=calcGrp(pDC.rows,'ASSY'), dU=calcGrp(pDC.rows,'AUTO');
+  kpiDiv.innerHTML = `
+    <div class="kpi-mini"><div class="lbl">${pMC.title} · ASSY vs AUTO</div><div class="val">${fmtPct(mA,2)} <small style="color:var(--muted)">vs</small> ${fmtPct(mU,2)}</div><div class="sub">GAP: <b class="${(mU-mA)>=0?'uph-high':'uph-low'}">${fmtGap((mU-mA)*100)} đ%</b></div></div>
+    <div class="kpi-mini"><div class="lbl">Tuần ${pWC.title} · ASSY vs AUTO</div><div class="val">${fmtPct(wA,2)} <small style="color:var(--muted)">vs</small> ${fmtPct(wU,2)}</div><div class="sub">GAP: <b class="${(wU-wA)>=0?'uph-high':'uph-low'}">${fmtGap((wU-wA)*100)} đ%</b></div></div>
+    <div class="kpi-mini ${(dU-dA)>=0?'green':'red'}"><div class="lbl">Ngày ${fmtDateVN(selDate)} · ASSY vs AUTO</div><div class="val">${fmtPct(dA,2)} <small style="color:var(--muted)">vs</small> ${fmtPct(dU,2)}</div><div class="sub">GAP: <b class="${(dU-dA)>=0?'uph-high':'uph-low'}">${fmtGap((dU-dA)*100)} đ%</b></div></div>
+  `;
+
+  const cmpWkStrip = document.getElementById('cmpWeekCmpStrip');
+  if (cmpWkStrip) {
+    if (pWP) {
+      const bA = calcGrp(pWP.rows,'ASSY'), bU = calcGrp(pWP.rows,'AUTO');
+      const dAssy = (wA!==null && bA!==null) ? (wA-bA)*100 : null;
+      const dAuto = (wU!==null && bU!==null) ? (wU-bU)*100 : null;
+      const dl = v => v===null ? '—' : `<span class="${v>=0?'wk-delta-up':'wk-delta-dn'}">${v>0?'+':''}${v.toFixed(2)} đ%</span>`;
+      cmpWkStrip.innerHTML = `<div class="wk-cmp-card">
+        <span class="wk-cmp-title">⚖ So sánh tuần ${pWC.title} vs ${pWP.title}:</span>
+        <span class="wk-chip">ASSY: ${fmtPct(wA,2)||'—'} vs ${fmtPct(bA,2)||'—'} (${dl(dAssy)})</span>
+        <span class="wk-chip">AUTO: ${fmtPct(wU,2)||'—'} vs ${fmtPct(bU,2)||'—'} (${dl(dAuto)})</span>
+      </div>`;
+    } else { cmpWkStrip.innerHTML = ''; }
+  }
+
+  const sepClsOf = p => p.isGroupStart ? 'grp-sep' : 'sub-sep';
+  const renderSec = (lbl, cls, sh) => {
+    const keys = getKeys(sh);
+    const nR = Math.max(keys.length,1);
+    let h='';
+    for(let i=0;i<nR;i++){
+      const k=keys[i];
+      h+=`<tr class="${i===0?'sec-top':''}">`;
+      if(i===0) h+=`<td rowspan="${nR+3}" class="${cls}">${lbl}</td>`;
+      periods.forEach(p=>{
+        const pr=sh?p.rows.filter(r=>normShift(r.shift)===sh):p.rows;
+        const v=k?calcP(pr,k):null;
+        const sc=sepClsOf(p);
+        if(!v) h+=`<td class="${sc}"></td><td></td><td></td><td></td><td></td><td></td>`;
+        else h+=`<td class="${sc}" style="font-weight:700">${esc(k.model)}</td><td>${esc(k.line)} ${k.group}</td><td class="num">${fmtNum(v.wt,2)}</td><td class="num">${fmtNum(v.prod)}</td><td class="num">${fmtNum(v.uph)}</td><td class="${stClass(v.st)}">${fmtPct(v.st)}</td>`;
+      });
+      h+='</tr>';
+    }
+    ['ASSY','AUTO'].forEach(g=>{
+      h+='<tr class="sum-row">';
+      periods.forEach(p=>{ const pr=sh?p.rows.filter(r=>normShift(r.shift)===sh):p.rows; const v=calcGrp(pr,g); h+=`<td class="${sepClsOf(p)}" colspan="5" style="text-align:right">ST ${g} %</td><td class="num">${v!==null?fmtPct(v,2):''}</td>`; });
+      h+='</tr>';
+    });
+    h+='<tr>';
+    periods.forEach(p=>{ const pr=sh?p.rows.filter(r=>normShift(r.shift)===sh):p.rows; const a=calcGrp(pr,'ASSY'), u=calcGrp(pr,'AUTO'); const g=(a!==null&&u!==null)?(u-a)*100:null; h+=`<td class="${sepClsOf(p)}" colspan="5" style="text-align:right;font-weight:800">GAP (đ%)</td><td class="num ${g===null?'':(g>=0?'gap-pos':'gap-neg')}">${fmtGap(g)}</td>`; });
+    return h+'</tr>';
+  };
+  const perHdr = periods.map(p=>`<th class="${sepClsOf(p)} ph-${p.id}" colspan="6">${p.title}</th>`).join('');
+  const hdr=`Model|Line|WT|SL|UPH|ST%`.split('|');
+  const colHdr = periods.map(p=>hdr.map((h,i)=>`<th class="${i===0?sepClsOf(p):''}">${h}</th>`).join('')).join('');
+  const cmpKpiCells = periods.map(p => {
+    const a = calcGrp(p.rows, 'ASSY'), u = calcGrp(p.rows, 'AUTO');
+    return `<td class="${sepClsOf(p)}" colspan="2" style="text-align:right">ASSY:</td><td class="kpi-pill">${a!==null?fmtPct(a,2):'—'}</td><td style="text-align:right">AUTO:</td><td class="kpi-pill" colspan="2">${u!==null?fmtPct(u,2):'—'}</td>`;
+  }).join('');
+  wrap.innerHTML = `<table class="rpt-table cmp-compact multi-pairs"><thead>
+    <tr class="rpt-kpi-strip"><td style="background:#f8fafc"></td>${cmpKpiCells}</tr>
+    <tr class="rpt-hdr-period"><th></th>${perHdr}</tr>
+    <tr class="rpt-hdr-cols"><th>Ca</th>${colHdr}</tr>
+  </thead><tbody>${renderSec('Tổng','sec-label-total','')}${renderSec('Ca A','sec-label-caa','Ca A')}${renderSec('Ca C','sec-label-cac','Ca C')}</tbody></table>`;
+
+  // SVG Chart
+  const dayData = getKeys('').map(k => ({ label:`${k.model} · ${k.line} ${k.group}`, group:k.group, st:(calcP(pDC.rows,k)||{}).st||0 })).filter(x=>x.st>0);
+  document.getElementById('cmpChartTitle').textContent = `Biểu đồ ST % ngày ${fmtDateVN(selDate)} (Xanh dương = ASSY · Cam = AUTO · Đường xanh = 60%)`;
+  if (!dayData.length) { chartSvg.innerHTML=''; return; }
+  const barW=54, gap=16, padL=42, padB=58, padT=18, ch=160;
+  const cw = Math.max(680, padL + dayData.length*(barW+gap) + 20);
+  const maxV = Math.max(0.9, ...dayData.map(x=>x.st))*1.1;
+  const yOf = v => padT + ch - (v/maxV)*ch;
+  let svg = `<svg width="${cw}" height="${ch+padT+padB}" viewBox="0 0 ${cw} ${ch+padT+padB}" xmlns="http://www.w3.org/2000/svg" style="font-family:Segoe UI,Arial">`;
+  [0,0.2,0.4,0.6,0.8,1].filter(t=>t<=maxV).forEach(t=>{ const y=yOf(t); svg+=`<line x1="${padL}" y1="${y}" x2="${cw-10}" y2="${y}" stroke="${t===0.6?'#16a34a':'#e2e8f0'}" stroke-dasharray="${t===0.6?'5,4':''}" stroke-width="${t===0.6?1.4:1}"/><text x="${padL-6}" y="${y+4}" text-anchor="end" font-size="10" fill="${t===0.6?'#15803d':'#64748b'}" font-weight="${t===0.6?700:400}">${Math.round(t*100)}%</text>`; });
+  dayData.forEach((d,i)=>{ const x=padL+i*(barW+gap)+8, y=yOf(d.st), bh=padT+ch-y; const ps=d.label.split(' · '); svg+=`<rect x="${x}" y="${y}" width="${barW}" height="${bh}" rx="3" fill="${d.group==='ASSY'?'#2563eb':'#ea580c'}"/><text x="${x+barW/2}" y="${y-4}" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">${(d.st*100).toFixed(1)}%</text><text x="${x+barW/2}" y="${padT+ch+14}" text-anchor="middle" font-size="9" font-weight="700">${esc(ps[0])}</text><text x="${x+barW/2}" y="${padT+ch+26}" text-anchor="middle" font-size="8.5" fill="#475569">${esc(ps[1])}</text>`; });
+  chartSvg.innerHTML = svg + '</svg>';
+}
+
+// ===== ARCHIVE =====
+function renderArchive() {
+  const mode = document.getElementById('archMode').value;
+  const fD = document.getElementById('archDate').value;
+  const fQ = (document.getElementById('archQ').value||'').trim().toLowerCase();
+  const dups = getStDuplicateSet();
+  const showPast = document.getElementById('archShowPast')?.checked;
+  const allRows = (mode==='assy'?state.assy:state.stAuto).slice().sort((a,b)=>b.date.localeCompare(a.date)||a.shift.localeCompare(b.shift)||a.line.localeCompare(b.line));
+  const latestWkKey = allRows.length ? `${fmtYear(allRows[0].date)}-${fmtWeek(allRows[0].date)}` : '';
+  let rows = allRows;
+  let hiddenCount = 0;
+  if (!showPast && !fD && latestWkKey) {
+    rows = allRows.filter(r => `${fmtYear(r.date)}-${fmtWeek(r.date)}` === latestWkKey);
+    hiddenCount = allRows.length - rows.length;
+  }
+  if (fD) rows = rows.filter(r=>r.date===fD);
+  if (fQ) rows = rows.filter(r=>r.line.toLowerCase().includes(fQ)||r.model.toLowerCase().includes(fQ));
+  const pill = document.getElementById('archHiddenPill');
+  if (pill) {
+    pill.textContent = hiddenCount > 0 ? `Đã ẩn ${hiddenCount} dòng quá khứ (chỉ hiện ${latestWkKey.split('-')[1]})` : (latestWkKey ? `Đang hiện toàn bộ (${allRows.length} dòng)` : '');
+  }
+  document.getElementById('archInfo').textContent = `${rows.length} dòng`;
+  document.getElementById('archHead').innerHTML = mode==='assy'
+    ? '<tr><th>Ngày</th><th>Tuần</th><th>Ca</th><th>Line</th><th>Model</th><th>WT</th><th>SL</th><th>UPH</th><th>ST%</th><th>Sửa</th></tr>'
+    : '<tr><th>Ngày</th><th>Tuần</th><th>Ca</th><th>Line</th><th>Nhóm</th><th>Model</th><th>WT</th><th>SL</th><th>UPH100</th><th>ST%</th><th>Check</th><th>Sửa</th></tr>';
+  document.getElementById('archBody').innerHTML = rows.slice(0,300).map(r=>{
+    const u=lookupUPH(r.model); const uph=r.wt>0?r.prod/r.wt:null; const st=(uph&&u)?uph/u:null;
+    const isDup = mode==='st' && dups.has(r.id);
+    const fl = ((mode==='assy'&&window.__lastAssyId===r.id)||(mode==='st'&&window.__lastStId===r.id))?' row-flash':'';
+    return `<tr class="${isDup?'row-dup':(!u?'row-err':'')}${fl}">
+      <td>${fmtDateVN(r.date)}</td><td>${fmtWeek(r.date)}</td><td>${r.shift}</td><td>${esc(r.line)}</td>
+      ${mode==='st'?`<td><b>${esc(r.group)}</b></td>`:''}
+      <td><b>${esc(r.model)}</b></td><td class="num">${fmtNum(r.wt,2)}</td><td class="num">${fmtNum(r.prod)}</td>
+      ${mode==='st'?`<td class="num">${u?fmtNum(u,1):'—'}</td>`:`<td class="num ${uphClass(uph)}">${fmtNum(uph)}</td>`}
+      <td class="${stClass(st)}">${fmtPct(st,1)}</td>
+      ${mode==='st'?`<td>${isDup?'<span class="pill-st st-yellow">TRÙNG!</span>':(u?'OK':'<span class="pill-st st-red">Thiếu UPH</span>')}</td>`:''}
+      <td><button class="btn btn-sm" onclick="jumpEditShift('${mode}','${r.date}','${r.shift}')">Sửa ca</button></td>
+    </tr>`;
+  }).join('');
+}
+function jumpEditShift(mode, date, shift) {
+  document.getElementById('inpMode').value = mode;
+  document.getElementById('inpDate').value = date;
+  document.getElementById('inpShift').value = shift;
+  loadShiftIntoGrid();
+  switchTab('input');
+}
+
+// ===== SETTINGS: LINE & UPH =====
+function renderLineChips() {
+  ensureLines(state);
+  document.getElementById('lineChipsWrap').innerHTML = state.lines.map(l => {
+    const cls = l.defaultGroup==='ASSY'?'chip-assy':(l.defaultGroup==='AUTO'?'chip-auto':'chip-both');
+    return `<span class="line-chip ${cls}">${esc(l.name)} <small style="opacity:.7">(${l.defaultGroup})</small><button class="chip-x" onclick="deleteLineManual('${esc(l.name).replace(/'/g,"\\'")}')">×</button></span>`;
+  }).join('');
+}
+async function addLineManual(e) {
+  e.preventDefault();
+  const name = document.getElementById('inL_name').value.trim();
+  const defaultGroup = document.getElementById('inL_grp').value;
+  if (!name) return;
+  await saveLine(name, defaultGroup);
+  document.getElementById('inL_name').value='';
+}
+async function saveLine(name, defaultGroup) {
+  if (IS_SERVER) { await apiReq('/api/lines','POST',{name,defaultGroup}); await refreshFromSource(false); }
+  else {
+    const ex = state.lines.find(x=>x.name.toLowerCase()===name.toLowerCase());
+    if (ex) ex.defaultGroup = defaultGroup; else { state.lines.push({name,defaultGroup}); state.lines.sort((a,b)=>a.name.localeCompare(b.name)); }
+    saveLocal(); refreshReportsAndMeta(true);
+  }
+  showToast(`✓ Đã lưu Line "${name}"`);
+}
+async function deleteLineManual(name) {
+  if (!confirm(`Xóa "${name}" khỏi danh sách gợi ý?`)) return;
+  if (IS_SERVER) { await apiReq('/api/lines/'+encodeURIComponent(name),'DELETE'); await refreshFromSource(false); }
+  else { state.lines=state.lines.filter(x=>x.name.toLowerCase()!==name.toLowerCase()); saveLocal(); refreshReportsAndMeta(true); }
+}
+function openQuickLineModal() { document.getElementById('ql_name').value=''; document.getElementById('quickLineModal').classList.add('open'); }
+async function submitQuickLine() {
+  const n = document.getElementById('ql_name').value.trim();
+  const g = document.getElementById('ql_grp').value;
+  if (!n) return;
+  await saveLine(n, g);
+  closeModal('quickLineModal');
+}
+
+function renderUphTable() {
+  const q = (document.getElementById('fltU_q').value||'').trim().toLowerCase();
+  const rows = state.uph.map((u,idx)=>({...u,idx})).filter(u=>!q||u.model.toLowerCase().includes(q)||(u.code||'').toLowerCase().includes(q));
+  document.getElementById('uphTbody').innerHTML = rows.map((u,i)=>`<tr>
+    <td>${i+1}</td>
+    <td><input style="font-weight:700;border:1px solid #e2e8f0;border-radius:4px;padding:2px 5px;width:120px" value="${esc(u.model)}" onchange="editUph(${u.idx},'model',this.value)"></td>
+    <td><input style="border:1px solid #e2e8f0;border-radius:4px;padding:2px 5px;width:105px" value="${esc(u.code||'')}" onchange="editUph(${u.idx},'code',this.value)"></td>
+    <td>${esc(u.type||'')}</td>
+    <td>${u.mpTotal??''}</td>
+    <td>${u.ttStd?fmtNum(u.ttStd,2):''}</td>
+    <td><input type="number" step="0.01" style="font-weight:700;border:1px solid #e2e8f0;border-radius:4px;padding:2px 5px;width:80px;text-align:right" value="${u.uph100}" onchange="editUph(${u.idx},'uph100',this.value)"></td>
+    <td class="num">${fmtNum(u.uph100*0.6,1)}</td>
+    <td><button class="row-del" onclick="deleteUph(${u.idx})">✕</button></td>
+  </tr>`).join('');
+}
+async function saveModel(item) {
+  if (IS_SERVER) { await apiReq('/api/uph','POST',item); await refreshFromSource(false); }
+  else {
+    const ex = state.uph.find(u=>u.model.trim().toLowerCase()===item.model.toLowerCase());
+    if (ex) Object.assign(ex, item); else state.uph.push(item);
+    saveLocal(); refreshReportsAndMeta(true);
+  }
+  if (document.getElementById('tab-input').classList.contains('active')) renderInputGrid();
+  showToast(`✓ Đã lưu Model "${item.model}"`);
+}
+async function addUphRow(e) {
+  e.preventDefault();
+  const model = document.getElementById('inU_model').value.trim();
+  const uph100 = parseFloat(document.getElementById('inU_uph100').value);
+  if (!model || !(uph100>0)) return;
+  await saveModel({ model, code:document.getElementById('inU_code').value.trim(), type:document.getElementById('inU_type').value, mpTotal:parseFloat(document.getElementById('inU_mp').value)||null, ttStd:parseFloat(document.getElementById('inU_tt').value)||3600/uph100, uph100, uph60:uph100*0.6 });
+  e.target.reset();
+}
+function openQuickModelModal() { document.getElementById('qm_name').value=''; document.getElementById('qm_tt').value=''; document.getElementById('qm_uph').value=''; document.getElementById('quickModelModal').classList.add('open'); }
+async function submitQuickModel() {
+  const model = document.getElementById('qm_name').value.trim();
+  const uph100 = parseFloat(document.getElementById('qm_uph').value);
+  const ttStd = parseFloat(document.getElementById('qm_tt').value) || (uph100?3600/uph100:0);
+  if (!model || !(uph100>0)) { showToast('⚠ Nhập tên Model và UPH 100%'); return; }
+  await saveModel({ model, code:'', type:'Smart', mpTotal:null, ttStd, uph100, uph60:uph100*0.6 });
+  closeModal('quickModelModal');
+}
+async function editUph(idx, f, val) {
+  const u = state.uph[idx]; if (!u) return;
+  const oldModel = u.model;
+  u[f] = f==='uph100' ? (parseFloat(val)||0) : String(val).trim();
+  if (f==='uph100') u.uph60 = u.uph100*0.6;
+  if (IS_SERVER) { await apiReq(`/api/uph/${idx}`,'PUT',{...u, oldModel}); await refreshFromSource(false); }
+  else { saveLocal(); refreshReportsAndMeta(true); }
+  showToast('✓ Đã cập nhật UPH');
+}
+async function deleteUph(idx) {
+  const m = state.uph[idx]?.model;
+  if (!confirm(`Xóa model "${m}"?`)) return;
+  if (IS_SERVER) { await apiReq(`/api/uph/${idx}`,'DELETE'); await refreshFromSource(false); }
+  else { state.uph.splice(idx,1); saveLocal(); refreshReportsAndMeta(true); }
+}
+
+// ===== BULK PASTE =====
+function openPasteModal() {
+  const m = document.getElementById('tab-input').classList.contains('active') ? document.getElementById('inpMode').value : document.getElementById('archMode').value;
+  document.getElementById('pasteTextarea').value='';
+  document.getElementById('pasteErr').textContent='';
+  document.getElementById('pasteHint').innerHTML = m==='assy'
+    ? 'Dán cột từ Excel: <b>Date | Shift | Line | Model | WT | Prod</b> (có thể copy kèm Month/Week)'
+    : 'Dán cột từ Excel: <b>Date | Shift | Line | Model | WT | Prod | Nhóm (ASSY/AUTO)</b>';
+  document.getElementById('pasteModal').dataset.mode = m;
+  document.getElementById('pasteModal').classList.add('open');
+}
+async function confirmPasteImport() {
+  const mode = document.getElementById('pasteModal').dataset.mode || 'assy';
+  const raw = document.getElementById('pasteTextarea').value.trim();
+  const ok=[]; let bad=0;
+  for (const line of raw.split(/\r?\n/).filter(x=>x.trim())) {
+    const c = line.includes('\t') ? line.split('\t') : line.split(',');
+    if (/date|ngày/i.test(c[0]) || /date|ngày/i.test(c[2]||'')) continue;
+    const off = (c.length>=8 && /^M\d+$/i.test(c[0].trim())) ? 2 : 0;
+    const date=parseInputDate(c[off]), shift=normShift(c[off+1]), ln=String(c[off+2]||'').trim(), model=String(c[off+3]||'').trim();
+    const wt=parseNum(c[off+4]), prod=Math.round(parseNum(c[off+5]));
+    if (!date||!ln||!model||!(wt>0)||!(prod>=0)) { bad++; continue; }
+    if (mode==='assy') ok.push({date,shift,line:ln,model,wt,prod});
+    else {
+      const grp = (String(c[off+6]||'').trim().toUpperCase()) || defaultGroupForLine(ln);
+      ok.push({date,shift,line:ln,model,wt,prod,group:grp});
+    }
+  }
+  if (!ok.length) { document.getElementById('pasteErr').textContent=`Không đọc được dòng hợp lệ nào (lỗi: ${bad}).`; return; }
+  if (IS_SERVER) { await apiReq('/api/bulk','POST',{mode,rows:ok}); await refreshFromSource(false); }
+  else {
+    const key = mode==='assy'?'assy':'stAuto'; let nid = nextId(state[key]);
+    ok.forEach(r => { r.id=nid++; state[key].push(r); if(!state.lines.some(x=>x.name.toLowerCase()===r.line.toLowerCase())) state.lines.push({name:r.line,defaultGroup:r.group||'ASSY'}); });
+    saveLocal(); refreshReportsAndMeta(false); loadShiftIntoGrid();
+  }
+  closeModal('pasteModal');
+  showToast(`✓ Đã nhập ${ok.length} dòng`+(bad?` (bỏ ${bad} dòng lỗi)`:''));
+}
+
+// ===== BACKUP / EXPORT / RESET =====
+function exportBackupJSON() {
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));
+  a.download=`backup_assy_auto_${new Date().toISOString().slice(0,10)}.json`; a.click();
+}
+function importBackupJSON(e) {
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=async()=>{
+    try {
+      const p=JSON.parse(r.result);
+      if (IS_SERVER) { showToast('ℹ Ở chế độ Google Sheets, hãy dùng nút Dán Excel hoặc sửa trực tiếp trên Sheet.'); return; }
+      else { state=ensureLines(p); saveLocal(); refreshReportsAndMeta(false); loadShiftIntoGrid(); }
+      showToast('✓ Đã khôi phục JSON');
+    } catch(err){ showToast('⚠ '+err.message); }
+  };
+  r.readAsText(f); e.target.value='';
+}
+
+function exportExcelArchive() {
+  exportCSVCurrent();
+  if (getSheetDocUrl()) {
+    window.open(getSheetDocUrl(), '_blank');
+  }
+  showToast('📗 Đã xuất CSV — toàn bộ lịch sử được lưu trên Google Sheets.');
+}
+
+function exportCSVCurrent() {
+  const isSt = document.getElementById('tab-compare').classList.contains('active') || (document.getElementById('tab-archive').classList.contains('active') && document.getElementById('archMode').value==='st');
+  const bom='\uFEFF';
+  let csv = isSt
+    ? 'Month,Week,Date,Shift,Line,Model,WT,Prod,Group,UPH100,ST%\n'+state.stAuto.map(r=>{const u=lookupUPH(r.model);const st=u&&r.wt>0?(r.prod/(r.wt*u)*100).toFixed(2)+'%':'';return `${fmtMonth(r.date)},${fmtWeek(r.date)},${fmtDateVN(r.date)},${r.shift},${r.line},${r.model},${r.wt},${r.prod},${r.group},${u?u.toFixed(1):''},${st}`;}).join('\n')
+    : 'Month,Week,Date,Shift,Line,Model,WT,Prod,UPH,ST%\n'+state.assy.map(r=>{const u=lookupUPH(r.model);const uph=r.wt>0?r.prod/r.wt:0;const st=u&&uph?(uph/u*100).toFixed(2)+'%':'';return `${fmtMonth(r.date)},${fmtWeek(r.date)},${fmtDateVN(r.date)},${r.shift},${r.line},${r.model},${r.wt},${r.prod},${uph.toFixed(1)},${st}`;}).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([bom+csv],{type:'text/csv;charset=utf-8'}));
+  a.download=isSt?'data_ST_AUTO.csv':'data_ASSY.csv'; a.click();
+}
+async function resetToSeed() {
+  if (!isGsheetReady()) { openSheetConfigModal(); return; }
+  await refreshFromSource(true);
+}
+
+// ===== ZALO COPY (TEXT + 2x HI-DPI CANVAS PNG) =====
+async function openZaloModal(target) {
+  if (target==='auto') target = document.getElementById('tab-compare').classList.contains('active') ? 'compare' : 'assy';
+  zaloTarget = target;
+  renderZaloCanvas(target);
+  const cv = document.getElementById('zaloCanvas');
+  if (!cv || !cv.width) { showToast('⚠ Chưa có dữ liệu để copy ảnh!'); return; }
+  try {
+    const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    showToast('📷 Đã copy ảnh báo cáo — vào Zalo bấm Ctrl+V!');
+  } catch (_) {
+    const a = document.createElement('a');
+    a.download = `bao_cao_${target}.png`;
+    a.href = cv.toDataURL('image/png');
+    a.click();
+    showToast('⬇ Đã tải ảnh PNG báo cáo!');
+  }
+}
+function setZaloMode(kind, target) {
+  zaloKind=kind; zaloTarget=target;
+  ['zt_text_assy','zt_text_compare','zt_text_both','zt_image_assy','zt_image_compare'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  document.getElementById(`zt_${kind}_${target}`)?.classList.add('active');
+  document.getElementById('zaloTextPane').style.display = kind==='text'?'block':'none';
+  document.getElementById('zaloImagePane').style.display = kind==='image'?'block':'none';
+  updateZaloPreview();
+}
+function updateZaloPreview() {
+  if (zaloKind==='text') document.getElementById('zaloTextarea').value = buildZaloText(zaloTarget);
+  else renderZaloCanvas(zaloTarget);
+}
+function buildAssyText(wd, ws, wa) {
+  const d = document.getElementById('rptDateSelect').value; if(!d) return 'Chưa có dữ liệu ASSY.';
+  const mk=monthKey(d), wk=fmtWeek(d), wS=weekStartSunday(d), yr=fmtYear(d);
+  const m=groupAssyRows(state.assy.filter(r=>monthKey(r.date)===mk && r.date<=d));
+  const w=groupAssyRows(state.assy.filter(r=>r.date>=wS && r.date<=d));
+  const day=groupAssyRows(state.assy.filter(r=>r.date===d));
+  const cA=groupAssyRows(state.assy.filter(r=>r.date===d && normShift(r.shift)==='Ca A'));
+  const cC=groupAssyRows(state.assy.filter(r=>r.date===d && normShift(r.shift)==='Ca C'));
+  const out = [
+    `📊 BÁO CÁO SẢN LƯỢNG ASSY - ${fmtDateVN(d)} (${wk})`,
+    `━━━━━━━━━━━━━━━━━━`,
+    `• ${fmtMonth(d)}/${yr}: ${fmtNum(m.totalProd)} pcs | ${fmtNum(m.totalWt,2)}h | UPH ${fmtNum(m.totalUph)} | ST ${fmtPct(m.stAll.val)} (Normal ${fmtPct(m.stNormal.val)} / B3 ${fmtPct(m.stB3.val)})`,
+    `• Tuần ${wk}: ${fmtNum(w.totalProd)} pcs | ${fmtNum(w.totalWt,2)}h | UPH ${fmtNum(w.totalUph)} | ST ${fmtPct(w.stAll.val)} (Normal ${fmtPct(w.stNormal.val)} / B3 ${fmtPct(w.stB3.val)})`,
+    `• Ngày ${fmtDateVN(d)}: ${fmtNum(day.totalProd)} pcs | ${fmtNum(day.totalWt,2)}h | UPH ${fmtNum(day.totalUph)} | ST ${fmtPct(day.stAll.val)} (Normal ${fmtPct(day.stNormal.val)} / B3 ${fmtPct(day.stB3.val)})`,
+  ];
+  if (ws) { out.push(`  ▸ Ca A: ${fmtNum(cA.totalProd)} pcs | ${fmtNum(cA.totalWt,2)}h | UPH ${fmtNum(cA.totalUph)} | ST ${fmtPct(cA.stAll.val)}`); out.push(`  ▸ Ca C: ${fmtNum(cC.totalProd)} pcs | ${fmtNum(cC.totalWt,2)}h | UPH ${fmtNum(cC.totalUph)} | ST ${fmtPct(cC.stAll.val)}`); }
+  if (wd && day.items.length) {
+    out.push(`\nChi tiết từng Line:`);
+    day.items.forEach(it=>{ const ic=it.st===null?'⚪':(it.st>0.6?'🟢':(it.st>=0.5?'🟠':'🔴')); out.push(`${ic} ${it.line} (${it.model}): ${fmtNum(it.prod)} pcs | ${fmtNum(it.wt,2)}h | UPH ${fmtNum(it.uphAvg)} | ST ${fmtPct(it.st)}`); });
+  }
+  if (wa) { const miss=[...new Set(state.assy.filter(r=>!lookupUPH(r.model)).map(r=>r.model))]; if(miss.length) out.push(`\n⚠ Thiếu UPH TARGET: ${miss.join(', ')}`); }
+  return out.join('\n');
+}
+function buildCmpText(wd, ws, wa) {
+  const d = document.getElementById('cmpDateSelect').value; if(!d) return 'Chưa có dữ liệu So Sánh.';
+  const mk=monthKey(d), wk=fmtWeek(d), wS=weekStartSunday(d), yr=fmtYear(d);
+  const pDs=[...new Set(state.stAuto.map(r=>r.date).filter(x=>x<d))].sort();
+  const pD=pDs.length?pDs[pDs.length-1]:null;
+  const stOf=(rows,g)=>{let p=0,s=0; for(const r of rows){if((r.group||'').toUpperCase()!==g)continue;const u=lookupUPH(r.model);if(r.wt>0&&u){p+=+r.prod;s+=+r.wt*u;}} return s>0?p/s:null;};
+  const ln=(lbl,rows)=>{const a=stOf(rows,'ASSY'),u=stOf(rows,'AUTO'),g=(a!==null&&u!==null)?(u-a)*100:null; return `• ${lbl}: ASSY ${fmtPct(a,2)||'—'} | AUTO ${fmtPct(u,2)||'—'} | GAP ${g===null?'—':(g>0?'+':'')+g.toFixed(2)+' đ%'}`;};
+  const dR=state.stAuto.filter(r=>r.date===d);
+  const out = [
+    `⚖ SO SÁNH ST% ASSY vs AUTO - ${fmtDateVN(d)} (${wk})`,
+    `━━━━━━━━━━━━━━━━━━`,
+    ln(`${fmtMonth(d)}/${yr}`, state.stAuto.filter(r=>monthKey(r.date)===mk && r.date<=d)),
+    ln(`Tuần ${wk}`, state.stAuto.filter(r=>r.date>=wS && r.date<=d)),
+    pD ? ln(`Ngày trước (${fmtDateVN(pD)})`, state.stAuto.filter(r=>r.date===pD)) : null,
+    ln(`Ngày ${fmtDateVN(d)}`, dR),
+  ].filter(Boolean);
+  if (ws) { out.push('  '+ln('Ca A',dR.filter(r=>normShift(r.shift)==='Ca A'))); out.push('  '+ln('Ca C',dR.filter(r=>normShift(r.shift)==='Ca C'))); }
+  if (wd && dR.length) {
+    out.push(`\nChi tiết ngày ${fmtDateVN(d)}:`);
+    const agg=new Map();
+    dR.forEach(r=>{const k=`${r.model}|${r.line}|${r.group}`; if(!agg.has(k)) agg.set(k,{m:r.model,l:r.line,g:r.group,p:0,s:0}); const o=agg.get(k); const u=lookupUPH(r.model); if(r.wt>0&&u){o.p+=+r.prod;o.s+=+r.wt*u;}});
+    agg.forEach(o=>{const st=o.s?o.p/o.s:null; const ic=st===null?'⚪':(st>0.6?'🟢':(st>=0.5?'🟠':'🔴')); out.push(`${ic} ${o.l} ${o.g} (${o.m}): ${fmtNum(o.p)} pcs | ST ${fmtPct(st,1)}`);});
+  }
+  if (wa) { const n=getStDuplicateSet().size; if(n) out.push(`\n⚠ Cảnh báo: ${n} dòng nghi trùng trong data ST AUTO!`); }
+  return out.join('\n');
+}
+function buildZaloText(t) {
+  const wd=document.getElementById('zc_detail').checked, ws=document.getElementById('zc_shifts').checked, wa=document.getElementById('zc_alerts').checked;
+  return t==='assy' ? buildAssyText(wd,ws,wa) : (t==='compare' ? buildCmpText(wd,ws,wa) : buildAssyText(wd,ws,wa)+'\n\n'+buildCmpText(wd,ws,wa));
+}
+async function copyZaloText() {
+  const ta=document.getElementById('zaloTextarea');
+  try { await navigator.clipboard.writeText(ta.value); } catch(_) { ta.select(); document.execCommand('copy'); }
+  showToast('📋 Đã copy tin nhắn — dán vào Zalo (Ctrl+V)!');
+}
+
+function drawCell(ctx,x,y,w,h,text,o={}) {
+  ctx.fillStyle=o.bg||'#fff'; ctx.fillRect(x,y,w,h);
+  ctx.strokeStyle='#64748b'; ctx.lineWidth=0.8; ctx.strokeRect(x,y,w,h);
+  if(o.sepL){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+h);ctx.strokeStyle='#0f172a';ctx.lineWidth=2;ctx.stroke();}
+  if(o.sepT){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+w,y);ctx.strokeStyle='#0f172a';ctx.lineWidth=2;ctx.stroke();}
+  if(text!==''&&text!==null&&text!==undefined){
+    ctx.fillStyle=o.color||'#0f172a';
+    ctx.font=`${o.bold?'bold ':''}${o.size||10.5}px "Segoe UI",Arial,sans-serif`;
+    ctx.textBaseline='middle';
+    const al=o.align||'center'; ctx.textAlign=al;
+    const tx=al==='right'?x+w-4:(al==='left'?x+5:x+w/2);
+    const lns=String(text).split('\n'), lh=(o.size||10.5)+2, sy=y+h/2-((lns.length-1)*lh)/2;
+    lns.forEach((ln,i)=>ctx.fillText(ln,tx,sy+i*lh,w-6));
+  }
+}
+function stCol(v){return (v===null||!Number.isFinite(v))?{bg:'#fff',c:'#0f172a'}:(v>0.6?{bg:'#d9f2d0',c:'#064e3b'}:(v>=0.5?{bg:'#fed7aa',c:'#9a3412'}:{bg:'#fecaca',c:'#991b1b'}));}
+function drawLogo(ctx,x,y,h){const im=document.getElementById('hdrLogo'); if(im&&im.complete&&im.naturalWidth>0) ctx.drawImage(im,x,y,h*im.naturalWidth/im.naturalHeight,h);}
+
+function renderZaloCanvas(target) {
+  const cv=document.getElementById('zaloCanvas'), ctx=cv.getContext('2d'), dpr=2, pad=10;
+  if (target==='assy') {
+    const d=document.getElementById('rptDateSelect').value; if(!d) return;
+    const yr=fmtYear(d);
+    const wkSel=document.getElementById('rptWeekSelect')?.value||'AUTO';
+    const wkCmp=document.getElementById('rptWeekCmp')?.value||'';
+    const periods=buildDynamicPeriods(state.assy, d, wkSel, wkCmp);
+    const secs=[
+      {l:'TOTAL\nTRONG\nNGÀY',bg:'#c6efce',arr:periods.map(p=>groupAssyRows(p.rows))},
+      {l:'Ca A',bg:'#cfe2f3',arr:periods.map(p=>groupAssyRows(p.rows.filter(r=>normShift(r.shift)==='Ca A')))},
+      {l:'Ca C',bg:'#fce4d6',arr:periods.map(p=>groupAssyRows(p.rows.filter(r=>normShift(r.shift)==='Ca C')))},
+    ];
+    const blkW=[78,52,48,54,42,40];
+    const cw=[52]; periods.forEach(()=>cw.push(...blkW));
+    const tw=cw.reduce((a,b)=>a+b,0), rh=19, grpH=19;
+    const th=pad*2+18+42+20+20+26+secs.reduce((s,sc)=>s+(Math.max(...sc.arr.map(e=>e.items.length),1)+1)*rh,0);
+    cv.width=(tw+pad*2)*dpr; cv.height=th*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#fff'; ctx.fillRect(0,0,tw+pad*2,th);
+    let y=pad; ctx.fillStyle='#1e293b'; ctx.font='bold 10.5px "Segoe UI",Arial'; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillText(`DỮ LIỆU ĐẾN ${fmtDateVN(d)}`,pad,y+9); y+=18;
+    ctx.strokeStyle='#0f172a'; ctx.lineWidth=1.5; ctx.strokeRect(pad,y,tw,42); drawLogo(ctx,pad+6,y+5,32);
+    ctx.fillStyle='#0b2e59'; ctx.font='bold 18px "Segoe UI",Arial'; ctx.textAlign='center'; ctx.fillText('BÁO CÁO SẢN LƯỢNG OUTPUT CHUYỀN LẮP RÁP (ASSY)',pad+tw/2,y+21); y+=42;
+    let x=pad;
+    const bsum=blkW.reduce((a,b)=>a+b,0);
+    const pCol={m_prev:'#e8f5e9',m_curr:'#d9f2d0',w_prev:'#e0f2fe',w_curr:'#fce4d6',d_prev:'#ececd6',d_curr:'#e4ead6'};
+    // KPI Nor/B3 row
+    x=pad; drawCell(ctx,x,y,cw[0],20,'',{bg:'#f8fafc'}); x+=cw[0];
+    periods.forEach((p,pi)=>{const t=secs[0].arr[pi]; drawCell(ctx,x,y,blkW[0]+blkW[1],20,'Nor:',{align:'right',bold:true,sepL:true,size:9.5}); drawCell(ctx,x+blkW[0]+blkW[1],y,blkW[2],20,fmtPct(t.stNormal.val),{bg:'#fff2cc',bold:true,size:9.5}); drawCell(ctx,x+blkW[0]+blkW[1]+blkW[2],y,blkW[3],20,'B3:',{align:'right',bold:true,size:9.5}); drawCell(ctx,x+blkW[0]+blkW[1]+blkW[2]+blkW[3],y,blkW[4]+blkW[5],20,fmtPct(t.stB3.val),{bg:'#fff2cc',bold:true,size:9.5}); x+=bsum;}); y+=20;
+    // Period title row
+    x=pad; drawCell(ctx,x,y,cw[0],20,`Năm ${yr}`,{bg:'#e2efda',bold:true,size:10}); x+=cw[0];
+    periods.forEach(p=>{drawCell(ctx,x,y,bsum,20,p.title,{bg:pCol[p.id]||'#e2efda',bold:true,sepL:true,size:10.5}); x+=bsum;}); y+=20;
+    // Col hdr
+    const hn=['Model','Line','WT','SL','UPH','ST%']; x=pad; drawCell(ctx,x,y,cw[0],26,'Ca',{bg:'#f1f5f9',bold:true,size:9.5}); x+=cw[0];
+    periods.forEach(()=>hn.forEach((h,ci)=>{drawCell(ctx,x,y,blkW[ci],26,h,{bg:'#f1f5f9',bold:true,sepL:ci===0,size:9}); x+=blkW[ci];})); y+=26;
+    secs.forEach(sc=>{
+      const nR=Math.max(...sc.arr.map(e=>e.items.length),1);
+      drawCell(ctx,pad,y,cw[0],(nR+1)*rh,sc.l,{bg:sc.bg,bold:true,sepT:true,size:9.5});
+      x=pad+cw[0]; sc.arr.forEach(d2=>{const s=stCol(d2.stAll.val);
+        drawCell(ctx,x,y,blkW[0],rh,'TOTAL',{bg:'#e2efda',bold:true,sepL:true,sepT:true,size:9.2}); x+=blkW[0];
+        drawCell(ctx,x,y,blkW[1],rh,'',{bg:'#e2efda',sepT:true}); x+=blkW[1];
+        drawCell(ctx,x,y,blkW[2],rh,fmtNum(d2.totalWt,2),{bg:'#e2efda',bold:true,align:'right',sepT:true,size:9}); x+=blkW[2];
+        drawCell(ctx,x,y,blkW[3],rh,fmtNum(d2.totalProd),{bg:'#e2efda',bold:true,align:'right',sepT:true,size:9}); x+=blkW[3];
+        drawCell(ctx,x,y,blkW[4],rh,fmtNum(d2.totalUph),{bg:'#e2efda',bold:true,align:'right',color:d2.totalUph>=240?'#007020':'#b91c1c',sepT:true,size:9}); x+=blkW[4];
+        drawCell(ctx,x,y,blkW[5],rh,fmtPct(d2.stAll.val),{bg:s.bg,color:s.c,bold:true,sepT:true,size:9}); x+=blkW[5];
+      }); y+=rh;
+      for(let i=0;i<nR;i++){x=pad+cw[0]; sc.arr.forEach(d2=>{const it=d2.items[i];
+        if(!it){blkW.forEach((w,ci)=>{drawCell(ctx,x,y,w,rh,'',{sepL:ci===0});x+=w;});}
+        else{const s=stCol(it.st);
+          drawCell(ctx,x,y,blkW[0],rh,it.model,{bold:true,sepL:true,size:8.8}); x+=blkW[0];
+          drawCell(ctx,x,y,blkW[1],rh,it.line,{size:8.8}); x+=blkW[1];
+          drawCell(ctx,x,y,blkW[2],rh,fmtNum(it.wt,2),{align:'right',size:8.8}); x+=blkW[2];
+          drawCell(ctx,x,y,blkW[3],rh,fmtNum(it.prod),{align:'right',size:8.8}); x+=blkW[3];
+          drawCell(ctx,x,y,blkW[4],rh,fmtNum(it.uphAvg),{align:'right',bold:true,color:it.uphAvg>=240?'#007020':'#b91c1c',size:8.8}); x+=blkW[4];
+          drawCell(ctx,x,y,blkW[5],rh,fmtPct(it.st),{bg:s.bg,color:s.c,bold:true,size:8.8}); x+=blkW[5];
+        }}); y+=rh;}
+    });
+    return;
+  }
+  const d=document.getElementById('cmpDateSelect').value; if(!d) return;
+  const wkSel=document.getElementById('cmpWeekSelect')?.value||'AUTO';
+  const wkCmp=document.getElementById('cmpWeekCmp')?.value||'';
+  const per=buildDynamicPeriods(state.stAuto, d, wkSel, wkCmp);
+  const allR=per.flatMap(p=>p.rows);
+  const pMC=per.find(p=>p.id==='m_curr');
+  const gK=sh=>{const s=new Set(),o=[]; [...pMC.rows,...allR].filter(x=>!sh||normShift(x.shift)===sh).forEach(r=>{const g=(r.group||'').toUpperCase();if(!g)return;const k=`${r.model}|${r.line}|${g}`;if(!s.has(k)){s.add(k);o.push({m:r.model,l:r.line,g});}}); return o;};
+  const cP=(rows,k)=>{let wt=0,p=0,s=0; rows.forEach(r=>{if(r.model!==k.m||r.line!==k.l||(r.group||'').toUpperCase()!==k.g)return; const u=lookupUPH(r.model);if(r.wt>0&&u){wt+=+r.wt;p+=+r.prod;s+=+r.wt*u;}}); return (wt>0&&s>0)?{wt,p,uph:p/wt,st:p/s}:null;};
+  const cG=(rows,g)=>{let p=0,s=0; rows.forEach(r=>{if((r.group||'').toUpperCase()!==g)return;const u=lookupUPH(r.model);if(r.wt>0&&u){p+=+r.prod;s+=+r.wt*u;}}); return s>0?p/s:null;};
+  const secs=[{l:'Tổng',bg:'#c6efce',sh:'',k:gK('')},{l:'Ca A',bg:'#cfe2f3',sh:'Ca A',k:gK('Ca A')},{l:'Ca C',bg:'#fce4d6',sh:'Ca C',k:gK('Ca C')}];
+  const blkW=[52,74,42,44,34,40];
+  const bsum=blkW.reduce((a,b)=>a+b,0);
+  const cw=[46]; per.forEach(()=>cw.push(...blkW));
+  const tw=cw.reduce((a,b)=>a+b,0), rh=19, grpH=19;
+  const th=pad*2+42+20+20+26+secs.reduce((s,sc)=>s+(Math.max(sc.k.length,1)+3)*rh,0);
+  cv.width=(tw+pad*2)*dpr; cv.height=th*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#fff'; ctx.fillRect(0,0,tw+pad*2,th);
+  let y=pad; ctx.strokeStyle='#0f172a'; ctx.lineWidth=1.5; ctx.strokeRect(pad,y,tw,42); drawLogo(ctx,pad+6,y+5,32);
+  ctx.fillStyle='#0b2e59'; ctx.font='bold 17px "Segoe UI",Arial'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('BÁO CÁO SO SÁNH SẢN LƯỢNG LINE ASSY & LINE AUTO',pad+tw/2,y+21); y+=42;
+  let x=pad;
+  const pColC={m_prev:'#e8f5e9',m_curr:'#d9f2d0',w_prev:'#e0f2fe',w_curr:'#fce4d6',d_prev:'#ececd6',d_curr:'#e4ead6'};
+  x=pad; drawCell(ctx,x,y,cw[0],20,'',{bg:'#f8fafc'}); x+=cw[0];
+  per.forEach(p=>{const a=cG(p.rows,'ASSY'),u=cG(p.rows,'AUTO');
+    drawCell(ctx,x,y,blkW[0]+blkW[1],20,'ASSY:',{align:'right',bold:true,sepL:true,size:9});
+    drawCell(ctx,x+blkW[0]+blkW[1],y,blkW[2],20,a!==null?fmtPct(a,1):'—',{bg:'#fff2cc',bold:true,size:9});
+    drawCell(ctx,x+blkW[0]+blkW[1]+blkW[2],y,blkW[3],20,'AUTO:',{align:'right',bold:true,size:9});
+    drawCell(ctx,x+blkW[0]+blkW[1]+blkW[2]+blkW[3],y,blkW[4]+blkW[5],20,u!==null?fmtPct(u,1):'—',{bg:'#fff2cc',bold:true,size:9});
+    x+=bsum;}); y+=20;
+  x=pad; drawCell(ctx,x,y,cw[0],20,'',{bg:'#e2efda'}); x+=cw[0]; per.forEach(p=>{drawCell(ctx,x,y,bsum,20,p.title,{bg:pColC[p.id]||'#e2efda',bold:true,sepL:true,size:10.5}); x+=bsum;}); y+=20;
+  const hn=['Model','Line','WT','SL','UPH','ST%']; x=pad; drawCell(ctx,x,y,cw[0],26,'Ca',{bg:'#f1f5f9',bold:true,size:9.5}); x+=cw[0];
+  per.forEach(()=>hn.forEach((h,ci)=>{drawCell(ctx,x,y,blkW[ci],26,h,{bg:'#f1f5f9',bold:true,sepL:ci===0,size:9}); x+=blkW[ci];})); y+=26;
+  secs.forEach(sc=>{
+    const nR=Math.max(sc.k.length,1); drawCell(ctx,pad,y,cw[0],(nR+3)*rh,sc.l,{bg:sc.bg,bold:true,sepT:true,size:10});
+    for(let i=0;i<nR;i++){const k=sc.k[i]; x=pad+cw[0]; per.forEach(p=>{const pr=sc.sh?p.rows.filter(r=>normShift(r.shift)===sc.sh):p.rows; const v=k?cP(pr,k):null;
+      if(!v){blkW.forEach((w,ci)=>{drawCell(ctx,x,y,w,rh,'',{sepL:ci===0,sepT:i===0});x+=w;});}
+      else{const s=stCol(v.st); drawCell(ctx,x,y,blkW[0],rh,k.m,{bold:true,sepL:true,sepT:i===0,size:8.8});x+=blkW[0]; drawCell(ctx,x,y,blkW[1],rh,`${k.l} ${k.g}`,{sepT:i===0,size:8.5});x+=blkW[1]; drawCell(ctx,x,y,blkW[2],rh,fmtNum(v.wt,2),{align:'right',sepT:i===0,size:8.8});x+=blkW[2]; drawCell(ctx,x,y,blkW[3],rh,fmtNum(v.p),{align:'right',sepT:i===0,size:8.8});x+=blkW[3]; drawCell(ctx,x,y,blkW[4],rh,fmtNum(v.uph),{align:'right',sepT:i===0,size:8.8});x+=blkW[4]; drawCell(ctx,x,y,blkW[5],rh,fmtPct(v.st),{bg:s.bg,color:s.c,bold:true,sepT:i===0,size:8.8});x+=blkW[5];}
+    }); y+=rh;}
+    ['ASSY','AUTO','GAP'].forEach(kind=>{x=pad+cw[0]; per.forEach(p=>{const pr=sc.sh?p.rows.filter(r=>normShift(r.shift)===sc.sh):p.rows; const wL=bsum-blkW[5];
+      if(kind!=='GAP'){const v=cG(pr,kind); drawCell(ctx,x,y,wL,rh,`ST ${kind} %`,{bg:'#f8fafc',bold:true,align:'right',sepL:true,size:9}); drawCell(ctx,x+wL,y,blkW[5],rh,v!==null?fmtPct(v,2):'',{bg:'#f8fafc',bold:true,align:'right',size:8.8});}
+      else{const a=cG(pr,'ASSY'),u=cG(pr,'AUTO'),g=(a!==null&&u!==null)?(u-a)*100:null; drawCell(ctx,x,y,wL,rh,'GAP (đ%)',{bg:'#fff',bold:true,align:'right',sepL:true,size:9}); drawCell(ctx,x+wL,y,blkW[5],rh,fmtGap(g),{bg:g===null?'#fff':(g>=0?'#e2efda':'#fee2e2'),color:g===null?'#0f172a':(g>=0?'#007020':'#b91c1c'),bold:true,align:'right',size:8.8});}
+      x+=bsum;}); y+=rh;});
+  });
+}
+async function copyZaloImage() {
+  const cv=document.getElementById('zaloCanvas');
+  try { const blob=await new Promise(res=>cv.toBlob(res,'image/png')); await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]); showToast('🖼 Đã copy ảnh PNG — vào Zalo bấm Ctrl+V!'); }
+  catch(_) { downloadZaloPng(); }
+}
+function downloadZaloPng() {
+  const cv=document.getElementById('zaloCanvas');
+  const a=document.createElement('a'); a.download=`bao_cao_${zaloTarget}.png`; a.href=cv.toDataURL('image/png'); a.click();
+  showToast('⬇ Đã tải ảnh PNG!');
+}
+
+// ===== INIT =====
+(function init() {
+  document.getElementById('hdrLogo').src = SEED_DATA.logo;
+  document.getElementById('rptLogo').src = SEED_DATA.logo;
+  document.getElementById('cmpLogo').src = SEED_DATA.logo;
+  const latest = state.assy.map(r=>r.date).sort().pop() || new Date().toISOString().slice(0,10);
+  document.getElementById('inpDate').value = latest;
+  updateSheetBadge();
+  refreshReportsAndMeta(false);
+  loadShiftIntoGrid();
+  switchTab(DEFAULT_TAB);
+  if (isGsheetReady()) {
+    refreshFromSource(false);
+  }
+  setInterval(pollVersion, 5000);
+})();
+</script>
+</body>
+</html>
