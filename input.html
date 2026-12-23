@@ -1775,7 +1775,7 @@ function renderAssyReport() {
 
   const kpiCells = periods.map((p, pi) => {
     const t = secTotal[pi];
-    return `<td class="${sepClsOf(p)}" colspan="2" style="text-align:right">Nor:</td><td class="kpi-pill">${fmtPct(t.stNormal.val)}</td><td style="text-align:right">B3:</td><td class="kpi-pill" colspan="2">${fmtPct(t.stB3.val)}</td>`;
+    return `<td class="${sepClsOf(p)}" colspan="2" style="text-align:right">Nor:</td><td class="kpi-pill ${stClass(t.stNormal.val)}">${fmtPct(t.stNormal.val)}</td><td style="text-align:right">B3:</td><td class="kpi-pill ${stClass(t.stB3.val)}" colspan="2">${fmtPct(t.stB3.val)}</td>`;
   }).join('');
 
   const perHdr = periods.map(p => `<th class="${sepClsOf(p)} ph-${p.id}" colspan="6">${p.title}</th>`).join('');
@@ -1889,7 +1889,7 @@ function renderCompareReport() {
     }
     ['ASSY','AUTO'].forEach(g=>{
       h+='<tr class="sum-row">';
-      periods.forEach(p=>{ const pr=sh?p.rows.filter(r=>normShift(r.shift)===sh):p.rows; const v=calcGrp(pr,g); h+=`<td class="${sepClsOf(p)}" colspan="5" style="text-align:right">ST ${g} %</td><td class="num">${v!==null?fmtPct(v,2):''}</td>`; });
+      periods.forEach(p=>{ const pr=sh?p.rows.filter(r=>normShift(r.shift)===sh):p.rows; const v=calcGrp(pr,g); h+=`<td class="${sepClsOf(p)}" colspan="5" style="text-align:right">ST ${g} %</td><td class="num ${stClass(v)}">${v!==null?fmtPct(v,2):''}</td>`; });
       h+='</tr>';
     });
     h+='<tr>';
@@ -1901,7 +1901,7 @@ function renderCompareReport() {
   const colHdr = periods.map(p=>hdr.map((h,i)=>`<th class="${i===0?sepClsOf(p):''}">${h}</th>`).join('')).join('');
   const cmpKpiCells = periods.map(p => {
     const a = calcGrp(p.rows, 'ASSY'), u = calcGrp(p.rows, 'AUTO');
-    return `<td class="${sepClsOf(p)}" colspan="2" style="text-align:right">ASSY:</td><td class="kpi-pill">${a!==null?fmtPct(a,2):'—'}</td><td style="text-align:right">AUTO:</td><td class="kpi-pill" colspan="2">${u!==null?fmtPct(u,2):'—'}</td>`;
+    return `<td class="${sepClsOf(p)}" colspan="2" style="text-align:right">ASSY:</td><td class="kpi-pill ${stClass(a)}">${a!==null?fmtPct(a,2):'—'}</td><td style="text-align:right">AUTO:</td><td class="kpi-pill ${stClass(u)}" colspan="2">${u!==null?fmtPct(u,2):'—'}</td>`;
   }).join('');
   wrap.innerHTML = `<table class="rpt-table cmp-compact multi-pairs"><thead>
     <tr class="rpt-kpi-strip"><td style="background:#f8fafc"></td>${cmpKpiCells}</tr>
@@ -2283,7 +2283,7 @@ function renderZaloCanvas(target) {
     const pCol={m_prev:'#e8f5e9',m_curr:'#d9f2d0',w_prev:'#e0f2fe',w_curr:'#fce4d6',d_prev:'#ececd6',d_curr:'#e4ead6'};
     // KPI Nor/B3 row
     x=pad; drawCell(ctx,x,y,cw[0],20,'',{bg:'#f8fafc'}); x+=cw[0];
-    periods.forEach((p,pi)=>{const t=secs[0].arr[pi]; drawCell(ctx,x,y,blkW[0]+blkW[1],20,'Nor:',{align:'right',bold:true,sepL:true,size:9.5}); drawCell(ctx,x+blkW[0]+blkW[1],y,blkW[2],20,fmtPct(t.stNormal.val),{bg:'#fff2cc',bold:true,size:9.5}); drawCell(ctx,x+blkW[0]+blkW[1]+blkW[2],y,blkW[3],20,'B3:',{align:'right',bold:true,size:9.5}); drawCell(ctx,x+blkW[0]+blkW[1]+blkW[2]+blkW[3],y,blkW[4]+blkW[5],20,fmtPct(t.stB3.val),{bg:'#fff2cc',bold:true,size:9.5}); x+=bsum;}); y+=20;
+    periods.forEach((p,pi)=>{const t=secs[0].arr[pi]; drawCell(ctx,x,y,blkW[0]+blkW[1],20,'Nor:',{align:'right',bold:true,sepL:true,size:9.5}); const sN=stCol(t.stNormal.val),sB=stCol(t.stB3.val); drawCell(ctx,x+blkW[0]+blkW[1],y,blkW[2],20,fmtPct(t.stNormal.val),{bg:sN.bg,color:sN.c,bold:true,size:9.5}); drawCell(ctx,x+blkW[0]+blkW[1]+blkW[2],y,blkW[3],20,'B3:',{align:'right',bold:true,size:9.5}); drawCell(ctx,x+blkW[0]+blkW[1]+blkW[2]+blkW[3],y,blkW[4]+blkW[5],20,fmtPct(t.stB3.val),{bg:sB.bg,color:sB.c,bold:true,size:9.5}); x+=bsum;}); y+=20;
     // Period title row
     x=pad; drawCell(ctx,x,y,cw[0],20,`Năm ${yr}`,{bg:'#e2efda',bold:true,size:10}); x+=cw[0];
     periods.forEach(p=>{drawCell(ctx,x,y,bsum,20,p.title,{bg:pCol[p.id]||'#e2efda',bold:true,sepL:true,size:10.5}); x+=bsum;}); y+=20;
@@ -2337,9 +2337,9 @@ function renderZaloCanvas(target) {
   x=pad; drawCell(ctx,x,y,cw[0],20,'',{bg:'#f8fafc'}); x+=cw[0];
   per.forEach(p=>{const a=cG(p.rows,'ASSY'),u=cG(p.rows,'AUTO');
     drawCell(ctx,x,y,blkW[0]+blkW[1],20,'ASSY:',{align:'right',bold:true,sepL:true,size:9});
-    drawCell(ctx,x+blkW[0]+blkW[1],y,blkW[2],20,a!==null?fmtPct(a,1):'—',{bg:'#fff2cc',bold:true,size:9});
+    const sA=stCol(a),sU=stCol(u); drawCell(ctx,x+blkW[0]+blkW[1],y,blkW[2],20,a!==null?fmtPct(a,1):'—',{bg:sA.bg,color:sA.c,bold:true,size:9});
     drawCell(ctx,x+blkW[0]+blkW[1]+blkW[2],y,blkW[3],20,'AUTO:',{align:'right',bold:true,size:9});
-    drawCell(ctx,x+blkW[0]+blkW[1]+blkW[2]+blkW[3],y,blkW[4]+blkW[5],20,u!==null?fmtPct(u,1):'—',{bg:'#fff2cc',bold:true,size:9});
+    drawCell(ctx,x+blkW[0]+blkW[1]+blkW[2]+blkW[3],y,blkW[4]+blkW[5],20,u!==null?fmtPct(u,1):'—',{bg:sU.bg,color:sU.c,bold:true,size:9});
     x+=bsum;}); y+=20;
   x=pad; drawCell(ctx,x,y,cw[0],20,'',{bg:'#e2efda'}); x+=cw[0]; per.forEach(p=>{drawCell(ctx,x,y,bsum,20,p.title,{bg:pColC[p.id]||'#e2efda',bold:true,sepL:true,size:10.5}); x+=bsum;}); y+=20;
   const hn=['Model','Line','WT','SL','UPH','ST%']; x=pad; drawCell(ctx,x,y,cw[0],26,'Ca',{bg:'#f1f5f9',bold:true,size:9.5}); x+=cw[0];
@@ -2351,7 +2351,7 @@ function renderZaloCanvas(target) {
       else{const s=stCol(v.st); drawCell(ctx,x,y,blkW[0],rh,k.m,{bold:true,sepL:true,sepT:i===0,size:8.8});x+=blkW[0]; drawCell(ctx,x,y,blkW[1],rh,`${k.l} ${k.g}`,{sepT:i===0,size:8.5});x+=blkW[1]; drawCell(ctx,x,y,blkW[2],rh,fmtNum(v.wt,2),{align:'right',sepT:i===0,size:8.8});x+=blkW[2]; drawCell(ctx,x,y,blkW[3],rh,fmtNum(v.p),{align:'right',sepT:i===0,size:8.8});x+=blkW[3]; drawCell(ctx,x,y,blkW[4],rh,fmtNum(v.uph),{align:'right',sepT:i===0,size:8.8});x+=blkW[4]; drawCell(ctx,x,y,blkW[5],rh,fmtPct(v.st),{bg:s.bg,color:s.c,bold:true,sepT:i===0,size:8.8});x+=blkW[5];}
     }); y+=rh;}
     ['ASSY','AUTO','GAP'].forEach(kind=>{x=pad+cw[0]; per.forEach(p=>{const pr=sc.sh?p.rows.filter(r=>normShift(r.shift)===sc.sh):p.rows; const wL=bsum-blkW[5];
-      if(kind!=='GAP'){const v=cG(pr,kind); drawCell(ctx,x,y,wL,rh,`ST ${kind} %`,{bg:'#f8fafc',bold:true,align:'right',sepL:true,size:9}); drawCell(ctx,x+wL,y,blkW[5],rh,v!==null?fmtPct(v,2):'',{bg:'#f8fafc',bold:true,align:'right',size:8.8});}
+      if(kind!=='GAP'){const v=cG(pr,kind); drawCell(ctx,x,y,wL,rh,`ST ${kind} %`,{bg:'#f8fafc',bold:true,align:'right',sepL:true,size:9}); const sV=stCol(v); drawCell(ctx,x+wL,y,blkW[5],rh,v!==null?fmtPct(v,2):'',{bg:sV.bg,color:sV.c,bold:true,align:'right',size:8.8});}
       else{const a=cG(pr,'ASSY'),u=cG(pr,'AUTO'),g=(a!==null&&u!==null)?(u-a)*100:null; drawCell(ctx,x,y,wL,rh,'GAP (đ%)',{bg:'#fff',bold:true,align:'right',sepL:true,size:9}); drawCell(ctx,x+wL,y,blkW[5],rh,fmtGap(g),{bg:g===null?'#fff':(g>=0?'#e2efda':'#fee2e2'),color:g===null?'#0f172a':(g>=0?'#007020':'#b91c1c'),bold:true,align:'right',size:8.8});}
       x+=bsum;}); y+=rh;});
   });
