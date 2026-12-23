@@ -639,7 +639,6 @@
             <img id="cmpLogo" alt="IL-SUNG TECH">
             <h2>BÁO CÁO SO SÁNH SẢN LƯỢNG LINE ASSY &amp; LINE AUTO</h2>
           </div>
-          <div class="cmp-meta" id="cmpHeaderMeta"></div>
           <div id="cmpTableWrap"></div>
         </div>
 
@@ -1796,12 +1795,11 @@ function renderAssyReport() {
 // ===== RENDER SO SÁNH ASSY / AUTO =====
 function renderCompareReport() {
   const selDate = document.getElementById('cmpDateSelect').value;
-  const meta = document.getElementById('cmpHeaderMeta');
   const wrap = document.getElementById('cmpTableWrap');
   const kpiDiv = document.getElementById('cmpKpis');
   const alertDiv = document.getElementById('cmpAlert');
   const chartSvg = document.getElementById('cmpChartSvg');
-  if (!selDate) { meta.textContent='Chưa có dữ liệu'; wrap.innerHTML=''; kpiDiv.innerHTML=''; chartSvg.innerHTML=''; return; }
+  if (!selDate) { wrap.innerHTML='<div style="padding:24px;text-align:center;color:#64748b">Chưa có dữ liệu So Sánh.</div>'; kpiDiv.innerHTML=''; chartSvg.innerHTML=''; return; }
 
   const wkSelVal = document.getElementById('cmpWeekSelect')?.value || 'AUTO';
   const wkCmpVal = document.getElementById('cmpWeekCmp')?.value || '';
@@ -1816,8 +1814,6 @@ function renderCompareReport() {
   alertDiv.innerHTML = dupIds.size
     ? `<div class="alert-bar no-print"><span>⚠ Có <b>${dupIds.size} dòng nghi trùng</b> (cùng Ngày/Ca/Line/Model/Nhóm) trong <b>data ST AUTO</b>.</span><button class="btn btn-sm" onclick="openInputMode('st')">Kiểm tra &amp; Sửa ngay</button></div>` : '';
 
-  const cntTxt = (prev, curr) => prev ? `${prev.title} | ${curr.title}` : `${curr.title}`;
-  meta.innerHTML = `<span>Tháng: <b>${cntTxt(pMP, pMC)}</b></span><span>Tuần: <b>${cntTxt(pWP, pWC)}</b></span><span>Ngày: <b>${cntTxt(periods.find(p=>p.id==='d_prev'), pDC)}</b></span><span style="color:#64748b">Tự ẩn cột trước nếu chưa có dữ liệu</span>`;
 
   const allVisRows = periods.flatMap(p => p.rows);
   const getKeys = sh => {
