@@ -515,7 +515,10 @@
     background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a;
     border-radius: 8px; padding: 7px 12px; font-size: 11.5px; line-height: 1.45; margin-bottom: 10px;
   }
-  .ld-table th, .ld-table td { font-size: 10.5px; padding: 3px 5px; }
+  .ld-table { width: 100%; border-collapse: collapse; }
+  .ld-table th, .ld-table td { font-size: 9.1px; padding: 2px 3px; line-height: 1.2; }
+  .ld-table td.ld-money { white-space: nowrap; }
+  #ldSummaryWrap { width: 100%; overflow-x: auto; }
   .ld-b3-warn { background: #ffedd5; color: #9a3412; font-weight: 700; padding: 1px 6px; border-radius: 99px; font-size: 10.5px; white-space: nowrap; }
   .ld-b3-ok { background: #dcfce7; color: #15803d; font-weight: 700; padding: 1px 6px; border-radius: 99px; font-size: 10.5px; white-space: nowrap; }
   .ld-money { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right !important; white-space: nowrap; }
@@ -3038,7 +3041,7 @@ function renderLeaderSummary() {
   `;
 
   const wHdr = d.weeks.map(w => `<th colspan="3" class="grp-sep ph-${w===d.latestWk?'w_curr':'w_prev'}">${w}</th>`).join('');
-  const wSub = d.weeks.map(() => `<th class="grp-sep">HS%</th><th>OQC%</th><th>Trợ cấp</th>`).join('');
+  const wSub = d.weeks.map(() => `<th class="grp-sep">HS%</th><th>OQC%</th><th>TC tuần</th>`).join('');
   const renderRows = (shLabel, shCls, list) => {
     if (!list.length) return '';
     let totM = 0, totD = 0; const totW = {}; d.weeks.forEach(w=>totW[w]=0);
@@ -3084,7 +3087,7 @@ function renderLeaderSummary() {
         <th colspan="5" class="grp-sep ph-d_curr">${fmtDateVN(d.selDate)}</th>
       </tr>
       <tr class="rpt-hdr-cols">
-        <th class="grp-sep">Lượt</th><th>Avg HS</th><th>Avg OQC</th><th>Trợ cấp</th>
+        <th class="grp-sep">Lượt</th><th>HS%</th><th>OQC%</th><th>TC tháng</th>
         ${wSub}
         <th class="grp-sep">HS%</th><th>OQC%</th><th>KPI%</th><th>Kết luận</th><th>Trợ cấp</th>
       </tr>
