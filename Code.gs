@@ -33,6 +33,7 @@ const SHEETS = {
   LINES: 'LINES',
   LEADERS: 'LEADERS',
   LEADER_KPI: 'LEADER_KPI',
+  SIGNERS: 'PRINT_SIGNERS',
 };
 
 const LEADER_NAME_MAP = {};
@@ -97,6 +98,25 @@ function readLeaderMaster(shLD) {
   }
   return { leaders, idMap };
 }
+const DEFAULT_PRINT_SIGNERS = [
+  { role: 'Người Lập', name: '' },
+  { role: 'Kiểm Tra', name: '' },
+  { role: 'Part Leader Inno', name: '' },
+  { role: 'Phê Duyệt', name: '' },
+];
+
+function readPrintSigners(ss) {
+  const sh = ensureSheet(ss, SHEETS.SIGNERS, ['Role', 'Name']);
+  const vals = sh.getDataRange().getValues();
+  const out = [];
+  for (let i = 1; i < vals.length; i++) {
+    const role = String(vals[i][0] || '').trim();
+    if (!role) continue;
+    out.push({ role, name: String(vals[i][1] || '').trim() });
+  }
+  return out.length ? out : DEFAULT_PRINT_SIGNERS.map(x => ({ role: x.role, name: x.name }));
+}
+
 function readLeaderData() {
   const ss = getSS();
   const shLD = ensureSheet(ss, SHEETS.LEADERS, ['Name', 'ID']);
@@ -121,10 +141,11 @@ function readLeaderData() {
       oqc: r[7] === '' || r[7] === null ? null : Number(r[7]),
     });
   }
+  const signers = readPrintSigners(ss);
   const props = PropertiesService.getScriptProperties();
   const rev = props.getProperty('DATA_REV') || '1';
   const serverTime = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm:ss');
-  return { leaders, leaderKpi, rev, serverTime };
+  return { leaders, leaderKpi, signers, rev, serverTime };
 }
 
 function getSS() {
@@ -746,6 +767,25 @@ function doPost(e) {
 
     if (action === 'syncErpUph') {
       return jsonOut(syncUphFromErp());
+    }
+
+    if (action === 'savePrintSigners') {
+      const ssS = getSS();
+      const shS = ensureSheet(ssS, SHEETS.SIGNERS, ['Role', 'Name']);
+      const list = Array.isArray(body.signers) ? body.signers : [];
+      const clean = [['Role', 'Name']];
+      for (const s of list) {
+        const role = String(s.role || '').trim();
+        if (!role) continue;
+        clean.push([role, String(s.name || '').trim()]);
+      }
+      if (clean.length < 2) {
+        for (const d of DEFAULT_PRINT_SIGNERS) clean.push([d.role, d.name]);
+      }
+      shS.clearContents();
+      shS.getRange(1, 1, clean.length, 2).setValues(clean);
+      bumpRev();
+      return jsonOut({ ok: true, signers: readPrintSigners(ssS) });
     }
 
     if (action === 'syncErpLeader') {

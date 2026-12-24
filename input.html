@@ -406,6 +406,54 @@
     .rpt-table th, .rpt-table td { padding: 1.5px 2.5px !important; }
   }
 
+/* ===== PRINT SLIP IST-PRO-012 (EXACT EXCEL FORM IN Ca A / Ca C) ===== */
+  .slip-signers-grid { display: grid; grid-template-columns: repeat(4, minmax(140px, 1fr)); gap: 8px; margin-top: 8px; }
+  @media (max-width: 900px) { .slip-signers-grid { grid-template-columns: repeat(2, 1fr); } }
+  .print-slip-page {
+    background: #fff; border: 1.5px solid #0f172a; padding: 12px 14px; margin-bottom: 14px;
+    font-family: Arial, 'Segoe UI', sans-serif; color: #000;
+  }
+  .slip-hdr-title {
+    display: flex; align-items: center; justify-content: center; position: relative;
+    border: 1px solid #000; padding: 6px 10px; margin-bottom: 0;
+  }
+  .slip-hdr-title img { position: absolute; left: 8px; height: 28px; object-fit: contain; }
+  .slip-hdr-title h2 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: 0.3px; color: #0b2e59; }
+  .slip-meta-tbl { width: 100%; border-collapse: collapse; margin-bottom: 6px; font-size: 10.5px; }
+  .slip-meta-tbl td { border: 1px solid #000; padding: 3px 6px; vertical-align: middle; }
+  .slip-rules-box { font-size: 9.8px; line-height: 1.38; }
+  .slip-tbl { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+  .slip-tbl th, .slip-tbl td { border: 1px solid #000; padding: 4px 4px; text-align: center; vertical-align: middle; }
+  .slip-tbl th { background: #e2e8f0; font-weight: 700; font-size: 10px; line-height: 1.25; }
+  .slip-tbl td.slip-name { text-align: left; font-weight: 600; padding-left: 6px; white-space: nowrap; }
+  .slip-tbl td.slip-num { font-variant-numeric: tabular-nums; }
+  .slip-tbl td.slip-money { text-align: right; font-weight: 700; padding-right: 6px; font-variant-numeric: tabular-nums; }
+  .slip-tbl td.slip-sign { min-width: 96px; height: 30px; font-size: 9px; color: #9a3412; }
+  .slip-tbl tr.slip-total td { background: #f1f5f9; font-weight: 800; }
+  .slip-tbl tr.slip-blocked td { background: #fef9c3; }
+  .slip-approve-tbl { width: 100%; border-collapse: collapse; margin-top: 10px; table-layout: fixed; }
+  .slip-approve-tbl th { border: 1px solid #000; background: #f8fafc; padding: 4px; font-size: 10.5px; font-weight: 700; text-align: center; }
+  .slip-approve-tbl td { border: 1px solid #000; height: 76px; vertical-align: bottom; text-align: center; padding: 6px; font-size: 11px; font-weight: 700; }
+  .slip-foot-meta { display: flex; justify-content: space-between; font-size: 9.5px; color: #475569; margin-top: 5px; }
+  @media print {
+    body.printing-leader-slip .panel:not(#tab-leader),
+    body.printing-leader-slip #ldPane_summary,
+    body.printing-leader-slip #ldPane_input,
+    body.printing-leader-slip #ldPane_master,
+    body.printing-leader-slip .ld-rule-bar { display: none !important; }
+    body.printing-leader-slip #tab-leader,
+    body.printing-leader-slip #ldPane_print { display: block !important; }
+    body.printing-leader-slip .print-slip-page {
+      border: none !important; padding: 0 !important; margin: 0 !important;
+      page-break-after: always; break-after: page;
+    }
+    body.printing-leader-slip .print-slip-page:last-child {
+      page-break-after: auto; break-after: auto;
+    }
+    body.printing-leader-slip .slip-tbl td.slip-sign { height: 28px !important; }
+    body.printing-leader-slip .slip-approve-tbl td { height: 70px !important; }
+  }
+
   /* ===== WEEK COMPARE STRIP & PAST-DATA BADGE ===== */
   .wk-cmp-card {
     background: #fff; border: 1px solid #cbd5e1; border-radius: 9px;
@@ -675,6 +723,7 @@
             <div class="ld-subtabs">
               <button class="ld-subtab active" id="ldSub_summary" onclick="setLeaderSubTab('summary')">📊 Tổng hợp KPI</button>
               <button class="ld-subtab" id="ldSub_input" onclick="setLeaderSubTab('input')">⌨ Nhập / Form in ca</button>
+              <button class="ld-subtab" id="ldSub_print" onclick="setLeaderSubTab('print')">🖨 Phiếu in ca</button>
               <button class="ld-subtab" id="ldSub_master" onclick="setLeaderSubTab('master')">👥 Danh sách Leader</button>
             </div>
             <span id="ldLoadPill" class="past-pill">Đang sẵn sàng</span>
@@ -751,6 +800,7 @@
             <div class="erp-action-right">
               <button class="btn btn-sm" onclick="addLeaderGridRow()">+ Thêm dòng</button>
               <button class="btn btn-danger-soft btn-sm" onclick="clearLeaderDraft()">🗑 Xóa nháp</button>
+              <button class="btn btn-sm" onclick="openLeaderPrintFromInput()" title="Mở phiếu in A4 ngang IST-PRO-012 cho ca đang chọn">🖨 In phiếu ca</button>
               <button class="btn btn-dark btn-sm" onclick="saveLeaderShiftBatch()">💾 Lưu dữ liệu</button>
             </div>
           </div>
@@ -784,6 +834,37 @@
               <span id="ldSyncTimeLbl"></span>
             </div>
           </div>
+        </div>
+
+<!-- SUB 4: PHIẾU IN CA (EXACT EXCEL FORM IN Ca A / Ca C + NOTE SIGNERS) -->
+        <div id="ldPane_print" style="display:none">
+          <div class="erp-card no-print">
+            <div class="erp-row" style="align-items:end;gap:10px;flex-wrap:wrap">
+              <div class="erp-field"><label>Ngày in phiếu</label><input type="date" id="ldPrintDate" onchange="renderLeaderPrintSlip()"></div>
+              <div class="erp-field" style="min-width:155px"><label>Ca in</label>
+                <select id="ldPrintShift" onchange="renderLeaderPrintSlip()">
+                  <option value="Ca A">Ca A</option>
+                  <option value="Ca C">Ca C</option>
+                  <option value="BOTH">Cả 2 ca (2 trang A4)</option>
+                </select>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-left:auto">
+                <button type="button" class="btn btn-sm" onclick="savePrintSigners()">💾 Lưu mặc định người ký</button>
+                <button type="button" class="btn btn-dark btn-sm" onclick="printLeaderSlip()">🖨 In phiếu / PDF (A4 ngang)</button>
+              </div>
+            </div>
+            <div style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px">
+              <div style="font-size:11.5px;font-weight:700;color:#334155">✍ Người in ấn &amp; Chữ ký phê duyệt trên phiếu (giống sheet Note Excel — sửa trực tiếp trước khi in):</div>
+              <div class="slip-signers-grid">
+                <div class="erp-field" style="min-width:0"><label id="sigLbl_0">Người Lập (Người in phiếu)</label><input type="text" id="sig_0" placeholder="Nhập tên người in phiếu..." oninput="onSignerInput(0,this.value)"></div>
+                <div class="erp-field" style="min-width:0"><label id="sigLbl_1">Kiểm Tra</label><input type="text" id="sig_1" placeholder="Tên người kiểm tra..." oninput="onSignerInput(1,this.value)"></div>
+                <div class="erp-field" style="min-width:0"><label id="sigLbl_2">Part Leader Inno</label><input type="text" id="sig_2" placeholder="Tên Part Leader Inno..." oninput="onSignerInput(2,this.value)"></div>
+                <div class="erp-field" style="min-width:0"><label id="sigLbl_3">Phê Duyệt</label><input type="text" id="sig_3" placeholder="Tên người phê duyệt..." oninput="onSignerInput(3,this.value)"></div>
+              </div>
+              <div style="font-size:11px;color:#64748b;margin-top:4px">Tên <b>Người Lập / Người in phiếu</b> được tự nhớ trên trình duyệt này. Bấm <b>"💾 Lưu mặc định người ký"</b> để đồng bộ cho các máy khác qua Google Sheets.</div>
+            </div>
+          </div>
+          <div id="ldPrintPreview"></div>
         </div>
 
         <!-- SUB 3: DANH SÁCH LEADER -->
@@ -2719,7 +2800,7 @@ async function syncErpUphNow() {
 
 
 // ===== ĐÁNH GIÁ LEADER (IST-PRO-012 + RULE ≥2 LINE BLOCK 3) =====
-let leaderState = { leaders: [], leaderKpi: [], loaded: false };
+let leaderState = { leaders: [], leaderKpi: [], signers: [], loaded: false };
 let ldGridRows = [];
 let ldDirty = false;
 let ldSubTab = 'summary';
@@ -2777,13 +2858,14 @@ function evalLeaderRows(rows) {
 
 function setLeaderSubTab(sub) {
   ldSubTab = sub;
-  ['summary', 'input', 'master'].forEach(k => {
+  ['summary', 'input', 'print', 'master'].forEach(k => {
     document.getElementById('ldSub_' + k)?.classList.toggle('active', k === sub);
     const p = document.getElementById('ldPane_' + k);
     if (p) p.style.display = (k === sub) ? 'block' : 'none';
   });
   if (sub === 'summary') renderLeaderSummary();
   if (sub === 'input') { if (!ldDirty) loadLeaderShiftIntoGrid(); else renderLeaderGrid(); }
+  if (sub === 'print') { syncSignerInputs(); renderLeaderPrintSlip(); }
   if (sub === 'master') renderLeaderMaster();
 }
 
@@ -2811,6 +2893,7 @@ async function loadLeaderData(manual=false) {
     }
     leaderState.leaders = Array.isArray(data.leaders) ? data.leaders : [];
     leaderState.leaderKpi = Array.isArray(data.leaderKpi) ? data.leaderKpi : [];
+    if (Array.isArray(data.signers) && data.signers.length) leaderState.signers = data.signers;
     leaderState.loaded = true;
     if (pill) pill.textContent = `${leaderState.leaderKpi.length.toLocaleString('en-US')} dòng · ${leaderState.leaders.length} Leader`;
     const st = document.getElementById('ldSyncTimeLbl');
@@ -2818,6 +2901,8 @@ async function loadLeaderData(manual=false) {
     refreshLeaderMeta(manual);
     if (!ldDirty) loadLeaderShiftIntoGrid();
     renderLeaderSummary();
+    syncSignerInputs();
+    if (ldSubTab === 'print') renderLeaderPrintSlip();
     renderLeaderMaster();
     if (manual) showToast(`↻ Đã tải ${leaderState.leaderKpi.length.toLocaleString('en-US')} dòng Đánh giá Leader!`);
   } catch (e) {
@@ -3241,6 +3326,218 @@ async function saveLeaderShiftBatch() {
     showToast(`💾 Đã lưu ${rows.length} dòng Đánh giá Leader (${fmtDateVN(dt)} · ${sh})!`);
   } catch (e) { showToast('⚠ Lỗi lưu: ' + e.message); }
 }
+
+const DEFAULT_PRINT_SIGNERS = [
+  { role: 'Người Lập', name: '' },
+  { role: 'Kiểm Tra', name: '' },
+  { role: 'Part Leader Inno', name: '' },
+  { role: 'Phê Duyệt', name: '' },
+];
+const PREPARER_STORAGE_KEY = 'ist_print_preparer_name';
+
+function getCurrentSigners() {
+  const base = (Array.isArray(leaderState.signers) && leaderState.signers.length >= 4)
+    ? leaderState.signers
+    : DEFAULT_PRINT_SIGNERS;
+  const localPrep = (() => { try { return localStorage.getItem(PREPARER_STORAGE_KEY) || ''; } catch (_) { return ''; } })();
+  return base.slice(0, 4).map((s, idx) => ({
+    role: s.role || DEFAULT_PRINT_SIGNERS[idx].role,
+    name: (idx === 0 && !s.name && localPrep) ? localPrep : (s.name || ''),
+  }));
+}
+
+function syncSignerInputs() {
+  const sigs = getCurrentSigners();
+  sigs.forEach((s, i) => {
+    const lbl = document.getElementById('sigLbl_' + i);
+    const inp = document.getElementById('sig_' + i);
+    if (lbl) lbl.textContent = i === 0 ? `${s.role} (Người in phiếu)` : s.role;
+    if (inp) inp.value = s.name || '';
+  });
+}
+
+function onSignerInput(idx, val) {
+  if (!Array.isArray(leaderState.signers) || leaderState.signers.length < 4) {
+    leaderState.signers = DEFAULT_PRINT_SIGNERS.map(x => ({ ...x }));
+  }
+  leaderState.signers[idx].name = val;
+  if (idx === 0) {
+    try { localStorage.setItem(PREPARER_STORAGE_KEY, val); } catch (_) {}
+  }
+  renderLeaderPrintSlip();
+}
+
+async function savePrintSigners() {
+  const sigs = [0, 1, 2, 3].map(i => ({
+    role: (leaderState.signers && leaderState.signers[i]?.role) || DEFAULT_PRINT_SIGNERS[i].role,
+    name: (document.getElementById('sig_' + i)?.value || '').trim(),
+  }));
+  try { localStorage.setItem(PREPARER_STORAGE_KEY, sigs[0].name); } catch (_) {}
+  leaderState.signers = sigs;
+  try {
+    if (typeof gsPost === 'function' && typeof isGsheetReady === 'function') {
+      if (!isGsheetReady()) { openSheetConfigModal(); return; }
+      const r = await gsPost({ action: 'savePrintSigners', signers: sigs });
+      if (Array.isArray(r.signers)) leaderState.signers = r.signers;
+    } else if (IS_SERVER) {
+      const r = await apiReq('/api/leader/signers', 'POST', { signers: sigs });
+      if (Array.isArray(r.signers)) leaderState.signers = r.signers;
+    }
+    syncSignerInputs();
+    renderLeaderPrintSlip();
+    showToast('💾 Đã lưu mặc định danh sách người in & chữ ký phê duyệt!');
+  } catch (e) {
+    showToast('⚠ Lỗi lưu người ký: ' + e.message);
+  }
+}
+
+function openLeaderPrintFromInput() {
+  const dt = document.getElementById('ldInpDate')?.value || '';
+  const sh = document.getElementById('ldInpShift')?.value || 'Ca A';
+  const pD = document.getElementById('ldPrintDate');
+  const pS = document.getElementById('ldPrintShift');
+  if (pD && dt) pD.value = dt;
+  if (pS) pS.value = sh;
+  setLeaderSubTab('print');
+}
+
+function fmtNowVN() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function buildOneShiftSlipHtml(dt, shiftLbl, sigs, printedAt) {
+  const rawRows = leaderState.leaderKpi.filter(r => r.date === dt && normShift(r.shift) === shiftLbl);
+  const ev = evalLeaderRows(rawRows).sort((a, b) => (a.leader || '').localeCompare(b.leader || '', 'vi') || (a.line || '').localeCompare(b.line || ''));
+  const sumB3 = ev.reduce((s, r) => s + (Number(r.b3) || 0), 0);
+  const sumNor = ev.reduce((s, r) => s + (Number(r.nor) || 0), 0);
+  const sumPts = ev.reduce((s, r) => s + (Number(r.pts) || 0), 0);
+  const sumAllow = ev.reduce((s, r) => s + (Number(r.allow) || 0), 0);
+  const preparer = sigs[0]?.name || '—';
+  const logoSrc = (typeof SEED_DATA !== 'undefined' && SEED_DATA.logo) ? SEED_DATA.logo : './logo.png';
+
+  const bodyRows = ev.length ? ev.map((r, i) => `
+    <tr class="${r.singleB3 ? 'slip-blocked' : ''}">
+      <td>${i + 1}</td>
+      <td class="slip-name">${esc(r.leader)}</td>
+      <td style="white-space:nowrap">${esc(r.line)}</td>
+      <td class="slip-num">${Number(r.b3) || 0}</td>
+      <td class="slip-num">${Number(r.nor) || 0}</td>
+      <td class="slip-num ${stClass(r.hs)}">${r.hs !== null && r.hs !== undefined ? (r.hs * 100).toFixed(2) + '%' : ''}</td>
+      <td class="slip-num ${oqcClass(r.oqc)}">${r.oqc !== null && r.oqc !== undefined ? (r.oqc * 100).toFixed(2) + '%' : ''}</td>
+      <td class="slip-num ${kpiClass(r.kpi)}" style="font-weight:700">${fmtPct(r.kpi, 0)}</td>
+      <td class="slip-num">${Number(r.pts || 0).toFixed(1)}</td>
+      <td style="font-weight:700;color:${r.resHs === 'Pass' ? '#15803d' : '#b91c1c'}">${r.resHs}</td>
+      <td style="font-weight:700;color:${r.resCl === 'Pass' ? '#15803d' : '#b91c1c'}">${r.resCl}</td>
+      <td class="slip-money">${fmtVnd(r.allow)}</td>
+      <td class="slip-sign">${r.singleB3 ? 'Chỉ 1 B3 (0đ)' : ''}</td>
+    </tr>`).join('') : `<tr><td colspan="13" style="padding:18px;color:#64748b">Chưa có dữ liệu chạy line cho ngày ${esc(fmtDateVN(dt))} (${esc(shiftLbl)}).</td></tr>`;
+
+  return `
+  <div class="print-slip-page">
+    <div class="slip-hdr-title">
+      <img src="${logoSrc}" alt="Logo" onerror="this.style.display='none'">
+      <h2>BẢNG KẾT QUẢ CÔNG VIỆC LEADER SẢN XUẤT</h2>
+    </div>
+    <table class="slip-meta-tbl">
+      <tr>
+        <td style="width:27%"><b>Ngày ban hành:</b> 20/03/2026 &nbsp;&nbsp; <b>Mã số:</b> IST-PRO-012</td>
+        <td rowspan="3" style="width:11%;text-align:center;font-weight:700;background:#f8fafc">Hạng mục đánh giá:</td>
+        <td rowspan="3" class="slip-rules-box">
+          1. Xuất Sắc: LD đạt hiệu suất lớn hơn 63%, Lỗi OQC nhỏ hơn 5% → Đạt KPI 120%<br>
+          2. Tiêu chuẩn: Hiệu suất từ 55% đến 63%, Lỗi OQC từ 5% đến nhỏ hơn 6% → Đạt KPI 100%<br>
+          3. Cần cải thiện: Hiệu suất từ 50% đến nhỏ hơn 55%, Lỗi OQC từ 6% đến nhỏ hơn 9% → Đạt KPI 80%<br>
+          4. Không đạt: Hiệu suất nhỏ hơn 50% → 0%<br>
+          5. Mức trợ cấp: = số điểm quy đổi × 50.000đ (1 Block 3 = 1 đơn vị, 1 Normal = 1.5 đơn vị) → <b>không áp dụng với chạy 1 line Block 3</b><br>
+          <i>(Ghi chú: SLD chính sắp xếp đăng ký line chạy cho LD, kết thúc ca Inno P ghi nhận kết quả hiệu suất và OQC hàng ngày)</i>
+        </td>
+      </tr>
+      <tr><td><b>Ngày:</b> &nbsp;<span style="font-size:12px;font-weight:800">${esc(fmtDateVN(dt))}</span></td></tr>
+      <tr><td><b>Ca:</b> &nbsp;<span style="font-size:12px;font-weight:800">${esc(shiftLbl)}</span></td></tr>
+    </table>
+    <table class="slip-tbl">
+      <thead>
+        <tr>
+          <th style="width:32px">STT</th>
+          <th style="min-width:130px">Tên Leader</th>
+          <th style="width:70px">Line sản xuất</th>
+          <th style="width:48px">Block 3</th>
+          <th style="width:48px">Normal</th>
+          <th style="width:66px">Kết quả<br>Hiệu Suất</th>
+          <th style="width:66px">Kết quả<br>Chất lượng</th>
+          <th style="width:54px">Đạt KPI</th>
+          <th style="width:56px">Điểm<br>quy đổi</th>
+          <th style="width:56px">Kết luận<br>hiệu suất</th>
+          <th style="width:56px">Kết luận<br>chất lượng</th>
+          <th style="width:82px">Tiền trợ cấp<br>bổ sung</th>
+          <th style="width:96px">Leader ký</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${bodyRows}
+        ${ev.length ? `<tr class="slip-total">
+          <td colspan="3" style="text-align:right;padding-right:8px">Tổng cộng (${ev.length} dòng)</td>
+          <td class="slip-num">${sumB3}</td>
+          <td class="slip-num">${sumNor}</td>
+          <td colspan="3"></td>
+          <td class="slip-num">${sumPts.toFixed(1)}</td>
+          <td colspan="2"></td>
+          <td class="slip-money">${fmtVnd(sumAllow)}</td>
+          <td></td>
+        </tr>` : ''}
+      </tbody>
+    </table>
+    <table class="slip-approve-tbl">
+      <thead>
+        <tr>${sigs.map(s => `<th>${esc(s.role)}</th>`).join('')}</tr>
+      </thead>
+      <tbody>
+        <tr>${sigs.map(s => `<td>${esc(s.name || '')}</td>`).join('')}</tr>
+      </tbody>
+    </table>
+    <div class="slip-foot-meta">
+      <span>Người lập / in phiếu: <b>${esc(preparer)}</b> · In lúc: ${esc(printedAt)}</span>
+      <span>Mã biểu mẫu: <b>IST-PRO-012</b> · ${esc(fmtDateVN(dt))} (${esc(shiftLbl)})</span>
+    </div>
+  </div>`;
+}
+
+function renderLeaderPrintSlip() {
+  const wrap = document.getElementById('ldPrintPreview');
+  if (!wrap) return;
+  const pDate = document.getElementById('ldPrintDate');
+  if (pDate && !pDate.value) {
+    pDate.value = document.getElementById('ldInpDate')?.value || leaderState.leaderKpi.map(r => r.date).sort().pop() || new Date().toISOString().slice(0, 10);
+  }
+  const dt = pDate?.value || '';
+  const shMode = document.getElementById('ldPrintShift')?.value || 'Ca A';
+  const sigs = getCurrentSigners();
+  const printedAt = fmtNowVN();
+  if (!dt) { wrap.innerHTML = '<div class="erp-card" style="color:#64748b">Chọn ngày để xem phiếu in.</div>'; return; }
+  const shifts = shMode === 'BOTH' ? ['Ca A', 'Ca C'] : [shMode];
+  wrap.innerHTML = shifts.map(sh => buildOneShiftSlipHtml(dt, sh, sigs, printedAt)).join('');
+}
+
+function printLeaderSlip() {
+  renderLeaderPrintSlip();
+  document.body.classList.add('printing-leader-slip');
+  setTimeout(() => {
+    try { window.print(); } finally {
+      setTimeout(() => document.body.classList.remove('printing-leader-slip'), 400);
+    }
+  }, 80);
+}
+
+window.addEventListener('beforeprint', () => {
+  if (ldSubTab === 'print' && document.getElementById('tab-leader')?.classList.contains('active')) {
+    renderLeaderPrintSlip();
+    document.body.classList.add('printing-leader-slip');
+  }
+});
+window.addEventListener('afterprint', () => {
+  document.body.classList.remove('printing-leader-slip');
+});
 
 // Leader Paste Modal
 function openLeaderPasteModal() {
