@@ -564,9 +564,23 @@ function syncLeaderRunsFromErp(dateFrom, dateTo, opts) {
         addedLeaders = ldToAdd.length;
       }
 
-      const replaceKeys = {};
-      for (const r of built) replaceKeys[`${r.date}|${r.shift}`] = true;
       const allVals = shLK.getDataRange().getValues();
+      const existingShiftKeys = {};
+      for (let i = 1; i < allVals.length; i++) {
+        existingShiftKeys[`${fmtDateISO(allVals[i][0])}|${normShift(allVals[i][1])}`] = true;
+      }
+      const targetBuilt = opts.onlyMissing
+        ? built.filter(r => !existingShiftKeys[`${r.date}|${r.shift}`])
+        : built;
+      const skippedExisting = built.length - targetBuilt.length;
+      if (!targetBuilt.length) {
+        const skipMsg = `Giữ nguyên ${skippedExisting} dòng đã có (chưa cần ghi đè)`;
+        props.setProperties({ ERP_LAST_LEADER_SYNC: nowStr, ERP_LAST_LEADER_OK: 'true', ERP_LAST_LEADER_RESULT: skipMsg, ERP_LAST_LEADER_ERROR: '' });
+        return { ok: true, serverTime: nowStr, summary: skipMsg, count: 0, skipped, skippedExisting, addedLeaders, blockedCount: 0, rows: [] };
+      }
+
+      const replaceKeys = {};
+      for (const r of targetBuilt) replaceKeys[`${r.date}|${r.shift}`] = true;
       const keep = [allVals[0]];
       for (let i = 1; i < allVals.length; i++) {
         const d = fmtDateISO(allVals[i][0]);
@@ -574,7 +588,7 @@ function syncLeaderRunsFromErp(dateFrom, dateTo, opts) {
         if (!replaceKeys[`${d}|${s}`]) keep.push(allVals[i]);
       }
 
-      const computed = buildLeaderKpiSheetRows(built, idMap);
+      const computed = buildLeaderKpiSheetRows(targetBuilt, idMap);
       blockedCount = computed.filter(cr => Number(cr[8]) === 0 && (Number(cr[4]) === 1 && Number(cr[5]) === 0)).length;
       for (const cr of computed) keep.push(cr);
       shLK.clearContents();
@@ -637,7 +651,7 @@ function fetchErpAssyPreview(dateVal, shiftVal) {
 function syncYesterdayLeaderFromErp() {
   const y = new Date(Date.now() - 86400000);
   const yStr = Utilities.formatDate(y, 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd');
-  return syncLeaderRunsFromErp(yStr, yStr, { save: true });
+  return syncLeaderRunsFromErp(yStr, yStr, { save: true, onlyMissing: true });
 }
 
 function syncAllFromErpAuto() {
@@ -789,7 +803,7 @@ function doPost(e) {
     }
 
     if (action === 'syncErpLeader') {
-      return jsonOut(syncLeaderRunsFromErp(body.dateFrom || body.date, body.dateTo || body.dateFrom || body.date, { shift: body.shift || '', save: body.save !== false }));
+      return jsonOut(syncLeaderRunsFromErp(body.dateFrom || body.date, body.dateTo || body.dateFrom || body.date, { shift: body.shift || '', save: body.save !== false, onlyMissing: body.onlyMissing === true }));
     }
 
     if (action === 'fetchErpAssy') {

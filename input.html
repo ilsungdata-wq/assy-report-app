@@ -1443,7 +1443,7 @@ async function pollVersion() {
   try {
     const v = await gsGet('version');
     const rev = String(v.rev || '');
-    if (lastServerRev && rev && rev !== lastServerRev) { lastServerRev = rev; await refreshFromSource(false); }
+    if (lastServerRev && rev && rev !== lastServerRev) { lastServerRev = rev; await refreshFromSource(false); if (leaderState.loaded && !ldDirty) await loadLeaderData(false); }
     else if (!lastServerRev && rev) lastServerRev = rev;
   } catch (_) {}
 }
@@ -2804,6 +2804,7 @@ let leaderState = { leaders: [], leaderKpi: [], signers: [], loaded: false };
 let ldGridRows = [];
 let ldDirty = false;
 let ldSubTab = 'summary';
+let ldLoadedDate = '', ldLoadedShift = 'Ca A';
 
 const LEADER_NAME_MAP = {};
 function canonLeader(nm) {
@@ -3105,12 +3106,20 @@ function renderLeaderSummary() {
 
 // ===== LEADER SHIFT INPUT (FORM IN CA + ENTER NAV) =====
 function onLeaderInputFilterChange() {
-  if (ldDirty && !confirm('Có thay đổi chưa lưu ở Form Đánh giá Leader. Chuyển ngày/ca sẽ bỏ nháp?')) return;
+  const dEl = document.getElementById('ldInpDate');
+  const sEl = document.getElementById('ldInpShift');
+  if (ldDirty && !confirm('Có thay đổi chưa lưu ở Form Đánh giá Leader. Chuyển ngày/ca sẽ bỏ nháp?')) {
+    if (dEl && ldLoadedDate) dEl.value = ldLoadedDate;
+    if (sEl && ldLoadedShift) sEl.value = ldLoadedShift;
+    return;
+  }
   loadLeaderShiftIntoGrid();
 }
 function loadLeaderShiftIntoGrid() {
   const dt = document.getElementById('ldInpDate')?.value || '';
   const sh = document.getElementById('ldInpShift')?.value || 'Ca A';
+  ldLoadedDate = dt;
+  ldLoadedShift = sh;
   ldGridRows = leaderState.leaderKpi
     .filter(r => r.date === dt && normShift(r.shift) === sh)
     .map(r => ({ date: dt, shift: sh, leader: r.leader, line: r.line, b3: r.b3, nor: r.nor, hs: r.hs !== null ? +(r.hs*100).toFixed(2) : '', oqc: r.oqc !== null ? +(r.oqc*100).toFixed(2) : '' }));
@@ -3133,6 +3142,8 @@ async function syncErpLeaderShift() {
   const dt = document.getElementById('ldInpDate').value;
   const sh = document.getElementById('ldInpShift').value;
   if (!dt) { showToast('⚠ Vui lòng chọn ngày!'); return; }
+  const exCnt = leaderState.leaderKpi.filter(r => r.date === dt && normShift(r.shift) === sh).length;
+  if (exCnt > 0 && !confirm(`Ca ${sh} ngày ${fmtDateVN(dt)} đang có ${exCnt} dòng (có thể đã chỉnh tay Leader / HS% / OQC%).\nBạn có chắc muốn ghi đè bằng dữ liệu mới từ next.erp?`)) return;
   if (!isGsheetReady()) { openSheetConfigModal(); showToast('⚠ Hãy kết nối Google Sheets trước!'); return; }
   const btn = document.getElementById('btnLdSyncErp');
   if (btn) btn.disabled = true;
@@ -3251,6 +3262,7 @@ function updateLeaderGridCell(idx, field, val) {
     tr.querySelector('.lc-rcl').innerHTML = `<span style="font-weight:700;color:${eRow.resCl==='Pass'?'#15803d':'#b91c1c'}">${eRow.resCl}</span>`;
     tr.querySelector('.lc-rule').innerHTML = eRow.ruleStatus==='single_b3' ? '<span class="ld-b3-warn">Chỉ 1 B3 (0đ)</span>' : (eRow.ruleStatus==='b3_ok' ? '<span class="ld-b3-ok">≥2 B3 ✓</span>' : '<span style="color:#64748b">OK</span>');
     tr.querySelector('.lc-allow').textContent = fmtVnd(eRow.allow);
+    tr.classList.toggle('row-dup', !!eRow.singleB3);
   });
   updateLeaderInputSummary(ev);
 }
@@ -3323,6 +3335,7 @@ async function saveLeaderShiftBatch() {
     populateLeaderDates(false);
     document.getElementById('ldDateSelect').value = dt;
     renderLeaderSummary();
+    if (typeof renderLeaderPrintSlip === 'function') renderLeaderPrintSlip();
     showToast(`💾 Đã lưu ${rows.length} dòng Đánh giá Leader (${fmtDateVN(dt)} · ${sh})!`);
   } catch (e) { showToast('⚠ Lỗi lưu: ' + e.message); }
 }
