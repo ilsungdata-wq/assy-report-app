@@ -1,6 +1,6 @@
-// Cấu hình đường dẫn Google Apps Script Web App sau khi Deploy từ Google Sheets.
-// Khi dán URL vào đây và commit lại, mọi người mở link sẽ tự kết nối luôn mà không cần nhập tay!
+// Đường dẫn Google Apps Script Web App đã triển khai (kết nối trực tiếp Google Sheets).
+// Mọi người mở link GitHub Pages sẽ tự tải & lưu dữ liệu về Google Sheets.
 window.APP_CONFIG = {
-  gsheetApiUrl: '', // VD: 'https://script.google.com/macros/s/AKfycb.../exec'
-  sheetUrl: '',     // (Tùy chọn) link Google Sheet để hiện nút mở nhanh
+  gsheetApiUrl: 'https://script.google.com/macros/s/AKfycbxKx89DcHLwUWlnGe50KJ-pNrHr82fdNlD-sp3ypZT3oU-0xoUZWAqGatPLBeJH-0m0Gg/exec',
+  sheetUrl: '',
 };
