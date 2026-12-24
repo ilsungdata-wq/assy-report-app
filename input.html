@@ -406,6 +406,81 @@
     .rpt-table th, .rpt-table td { padding: 1.5px 2.5px !important; }
   }
 
+/* ===== EXCEL-STYLE EDITABLE FORM IN CA (IST-PRO-012) ===== */
+  .xl-form-wrap {
+    background: #fff; border: 1.5px solid #0f172a; padding: 10px 12px;
+    font-family: "Times New Roman", "Segoe UI", Arial, serif; color: #000;
+    box-shadow: 0 2px 10px rgba(15,23,42,0.06);
+  }
+  .xl-title-bar {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    border: 1px solid #000; padding: 6px 10px; background: #fff;
+  }
+  .xl-title-bar img { position: absolute; left: 8px; height: 30px; object-fit: contain; }
+  .xl-title-bar h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: 0.4px; color: #000; font-family: "Times New Roman", Georgia, serif; }
+  .xl-meta-tbl { width: 100%; border-collapse: collapse; margin-bottom: 0; font-size: 11.5px; }
+  .xl-meta-tbl td { border: 1px solid #000; border-top: none; padding: 4px 7px; vertical-align: middle; }
+  .xl-meta-input {
+    border: 1px dashed transparent; background: transparent; font-family: "Times New Roman", serif;
+    font-size: 13px; font-weight: 700; color: #0b2e59; padding: 1px 4px; width: 145px; cursor: pointer;
+  }
+  .xl-meta-input:hover { background: #f1f5f9; border-color: #94a3b8; }
+  .xl-meta-input:focus { outline: 2px solid #2563eb; background: #eff6ff; border-color: transparent; }
+  .xl-rules-txt { font-size: 10.6px; line-height: 1.38; }
+  .xl-grid-scroll { width: 100%; overflow-x: auto; }
+  .xl-grid { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 1060px; font-family: "Times New Roman", Arial, serif; }
+  .xl-grid th, .xl-grid td { border: 1px solid #000; padding: 0; text-align: center; vertical-align: middle; }
+  .xl-grid thead th {
+    background: #f8fafc; font-weight: 700; font-size: 11.5px; line-height: 1.2; padding: 6px 3px; color: #000; border-top: none;
+  }
+  .xl-grid tbody td { height: 34px; font-size: 12.5px; background: #fff; }
+  .xl-grid tbody tr.row-dup td { background: #fef9c3 !important; }
+  .xl-grid td.xl-leader-cell { text-align: left; position: relative; padding: 0; }
+  .xl-leader-wrap { display: flex; align-items: center; height: 100%; width: 100%; }
+  .xl-cell-input {
+    width: 100%; height: 100%; min-height: 32px; border: none; border-radius: 0; background: transparent;
+    padding: 3px 5px; font-family: "Times New Roman", Arial, serif; font-size: 12.5px; color: #000;
+    text-align: center; box-sizing: border-box;
+  }
+  .xl-cell-input.left { text-align: left; padding-left: 6px; font-weight: 600; flex: 1; min-width: 0; }
+  .xl-cell-input.pct { font-weight: 600; }
+  .xl-cell-input:focus { outline: 2px solid #2563eb; outline-offset: -2px; background: #eff6ff !important; position: relative; z-index: 2; }
+  .xl-cell-input:hover:not(:focus) { background: rgba(37,99,235,0.04); }
+  .xl-empid {
+    font-family: "Segoe UI", Consolas, monospace; font-size: 9.5px; color: #64748b;
+    padding-right: 5px; white-space: nowrap; flex-shrink: 0; user-select: none;
+  }
+  .xl-grid td.xl-money { text-align: right; padding-right: 7px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .xl-grid td.xl-sign { font-size: 10.5px; color: #64748b; padding: 0 4px; }
+  .xl-grid td.xl-auto { font-variant-numeric: tabular-nums; padding: 0 3px; }
+  .xl-grid td.st-green { background: #d9f2d0 !important; color: #064e3b !important; }
+  .xl-grid td.st-orange { background: #fed7aa !important; color: #9a3412 !important; }
+  .xl-grid td.st-red { background: #fecaca !important; color: #991b1b !important; }
+  .xl-grid tfoot td { background: #f1f5f9; font-weight: 700; font-size: 12px; height: 30px; padding: 0 6px; }
+  .xl-grid tfoot td.xl-money { text-align: right; padding-right: 7px; }
+  .xl-approve-tbl { width: 100%; border-collapse: collapse; margin-top: 10px; table-layout: fixed; font-family: "Times New Roman", Arial, serif; }
+  .xl-approve-tbl th { border: 1px solid #000; background: #f8fafc; padding: 4px; font-size: 12px; font-weight: 700; text-align: center; }
+  .xl-approve-tbl td { border: 1px solid #000; height: 68px; vertical-align: bottom; text-align: center; padding: 4px 6px; }
+  .xl-sig-inp {
+    width: 100%; border: 1px dashed transparent; background: transparent; text-align: center;
+    font-family: "Times New Roman", Arial, serif; font-size: 12.5px; font-weight: 700; color: #000; padding: 2px 4px;
+  }
+  .xl-sig-inp:hover { border-color: #cbd5e1; background: #f8fafc; }
+  .xl-sig-inp:focus { outline: 2px solid #2563eb; background: #eff6ff; border-color: transparent; }
+  .xl-form-foot {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    font-family: "Segoe UI", Arial, sans-serif; font-size: 11.5px; color: #475569; margin-top: 8px;
+  }
+  .xl-del-btn {
+    border: none; background: transparent; color: #dc2626; font-size: 13px; font-weight: 700;
+    cursor: pointer; width: 100%; height: 100%; min-height: 30px; line-height: 1;
+  }
+  .xl-del-btn:hover { background: #fee2e2; }
+  /* Remove spinner arrows inside Excel-style number cells for cleaner look */
+  .xl-cell-input[type=number]::-webkit-outer-spin-button,
+  .xl-cell-input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .xl-cell-input[type=number] { -moz-appearance: textfield; }
+
 /* ===== PRINT SLIP IST-PRO-012 (EXACT EXCEL FORM IN Ca A / Ca C) ===== */
   .slip-signers-grid { display: grid; grid-template-columns: repeat(4, minmax(140px, 1fr)); gap: 8px; margin-top: 8px; }
   @media (max-width: 900px) { .slip-signers-grid { grid-template-columns: repeat(2, 1fr); } }
@@ -740,7 +815,7 @@
 
         <div id="ldAlert"></div>
 
-        <div class="ld-rule-bar no-print">
+        <div class="ld-rule-bar no-print" id="ldRuleBar">
           <b>Quy tắc IST-PRO-012:</b>
           <b>120%</b> (HS &gt;63% &amp; OQC &lt;5%) ·
           <b>100%</b> (HS ≥55% &amp; OQC ≤6%) ·
@@ -776,24 +851,9 @@
           </div>
         </div>
 
-        <!-- SUB 2: FORM NHẬP / IN CA -->
+        <!-- SUB 2: FORM NHẬP / IN CA (THIẾT KẾ ĐÚNG FILE EXCEL FORM IN Ca A / Ca C) -->
         <div id="ldPane_input" style="display:none">
-          <div class="erp-card">
-            <div class="erp-filter-row">
-              <div class="erp-field"><label>Ngày</label><input type="date" id="ldInpDate" onchange="onLeaderInputFilterChange()"></div>
-              <div class="erp-field" style="min-width:110px"><label>Ca</label>
-                <select id="ldInpShift" onchange="onLeaderInputFilterChange()">
-                  <option value="Ca A">Ca A</option>
-                  <option value="Ca C">Ca C</option>
-                </select>
-              </div>
-              <div class="erp-summary-inline">
-                <span class="sum-lbl">Tổng hợp ca</span>
-                <div class="sum-items" id="ldInpSummary"></div>
-              </div>
-            </div>
-          </div>
-          <div class="erp-action-bar no-print">
+          <div class="erp-action-bar no-print" style="margin-bottom:8px">
             <div class="erp-action-left">
               <button class="btn btn-sm" onclick="copyLeaderPrevShift()">📋 Lấy DS Leader ca trước</button>
               <button class="btn btn-green-soft btn-sm" id="btnLdSyncErp" onclick="syncErpLeaderShift()" title="Tự lấy dữ liệu chạy line, HS% và OQC% trực tiếp từ hệ thống next.erp (Actual Production + OQC Session Summary)">🔄 Lấy chạy line next.erp</button>
@@ -807,39 +867,104 @@
               <button class="btn btn-dark btn-sm" onclick="saveLeaderShiftBatch()">💾 Lưu dữ liệu</button>
             </div>
           </div>
-          <div class="grid-card">
-            <div class="grid-scroll">
-              <table class="erp-grid">
+
+          <div class="xl-form-wrap">
+            <div class="xl-title-bar">
+              <img id="ldFormLogo" alt="IL-SUNG TECH" onerror="this.style.display='none'">
+              <h2>BẢNG KẾT QUẢ CÔNG VIỆC LEADER SẢN XUẤT</h2>
+            </div>
+            <table class="xl-meta-tbl">
+              <tr>
+                <td style="width:27%;font-size:10.5px">Ngày ban hành: <b>20/03/2026</b> &nbsp;&nbsp; mã số: <b>IST-PRO-012</b></td>
+                <td rowspan="3" style="width:11%;text-align:center;font-weight:700;background:#f8fafc">Hạng mục đánh giá:</td>
+                <td rowspan="3" class="xl-rules-txt">
+                  1. Xuất Sắc: LD đạt hiệu suất lớn hơn 63%, Lỗi OQC nhỏ hơn 5%, → Đạt KPI <b>120%</b><br>
+                  2. Tiêu chuẩn: Hiệu suất từ 55% đến 63%, Lỗi OQC từ 5% đến nhỏ hơn 6%, → Đạt KPI <b>100%</b><br>
+                  3. Cần cải thiện: Hiệu suất từ 50% đến nhỏ hơn 55%, Lỗi OQC từ 6% đến nhỏ hơn 9%, → Đạt KPI <b>80%</b><br>
+                  4. Không đạt: Hiệu suất nhỏ hơn 50% → <b>0%</b><br>
+                  5. Mức trợ cấp: = số điểm quy đổi × 50.000đ (1 Block 3 = 1 đơn vị, 1 Normal = 1.5 đơn vị) → <b style="color:#9a3412">không áp dụng với chạy 1 line Block 3</b><br>
+                  <i>(ghi chú SLD chính sắp xếp đăng ký line chạy cho LD, kết thúc ca Inno P ghi nhận kết quả hiệu suất và OQC hàng ngày)</i>
+                </td>
+              </tr>
+              <tr>
+                <td><b>Ngày:</b> &nbsp;<input type="date" id="ldInpDate" class="xl-meta-input" onchange="onLeaderInputFilterChange()"></td>
+              </tr>
+              <tr>
+                <td><b>Ca:</b> &nbsp;&nbsp;&nbsp;<select id="ldInpShift" class="xl-meta-input" style="width:95px" onchange="onLeaderInputFilterChange()"><option value="Ca A">Ca A</option><option value="Ca C">Ca C</option></select></td>
+              </tr>
+            </table>
+            <div class="xl-grid-scroll">
+              <table class="xl-grid">
+                <colgroup>
+                  <col style="width:36px">
+                  <col style="width:215px">
+                  <col style="width:92px">
+                  <col style="width:58px">
+                  <col style="width:56px">
+                  <col style="width:74px">
+                  <col style="width:74px">
+                  <col style="width:58px">
+                  <col style="width:58px">
+                  <col style="width:62px">
+                  <col style="width:64px">
+                  <col style="width:88px">
+                  <col style="width:128px">
+                  <col style="width:28px">
+                </colgroup>
                 <thead>
                   <tr>
-                    <th style="width:40px">STT</th>
-                    <th style="min-width:155px">Tên Leader<span class="req">*</span></th>
-                    <th style="width:86px">Mã NV</th>
-                    <th style="width:94px">Line<span class="req">*</span></th>
-                    <th style="width:66px">Block 3</th>
-                    <th style="width:66px">Normal</th>
-                    <th style="width:82px">Hiệu suất (%)</th>
-                    <th style="width:76px">OQC (%)</th>
-                    <th style="width:66px">Đạt KPI</th>
-                    <th style="width:54px">Điểm</th>
-                    <th style="width:54px">KL HS</th>
-                    <th style="width:54px">KL CL</th>
-                    <th style="width:102px">ĐK Block 3</th>
-                    <th style="width:94px">Trợ cấp (đ)</th>
-                    <th style="width:34px"></th>
+                    <th>STT</th>
+                    <th>Tên Leader</th>
+                    <th>Line sản xuất</th>
+                    <th>Block 3</th>
+                    <th>Normal</th>
+                    <th>Kết quả<br>Hiệu Suất (%)</th>
+                    <th>Kết quả<br>Chất lượng (%)</th>
+                    <th>Đạt KPI</th>
+                    <th>Điểm<br>quy đổi</th>
+                    <th>Kết luận<br>hiệu suất</th>
+                    <th>Kết luận<br>chất lượng</th>
+                    <th>Tiền trợ cấp<br>bổ sung</th>
+                    <th>Leader ký</th>
+                    <th class="no-print" title="Xóa dòng"></th>
                   </tr>
                 </thead>
                 <tbody id="ldGridBody" onkeydown="handleLeaderGridKeyDown(event)"></tbody>
+                <tfoot id="ldGridFoot"></tfoot>
               </table>
             </div>
-            <div class="grid-foot">
-              <span id="ldGridStatus">Bấm Enter để xuống dòng (Shift+Enter lên dòng) · Tự động kiểm tra điều kiện ≥2 line Block 3.</span>
-              <span id="ldSyncTimeLbl"></span>
+            <table class="xl-approve-tbl">
+              <thead>
+                <tr>
+                  <th id="fsigLbl_0">Người Lập</th>
+                  <th id="fsigLbl_1">Kiểm Tra</th>
+                  <th id="fsigLbl_2">Part Leader Inno</th>
+                  <th id="fsigLbl_3">Phê Duyệt</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><input type="text" id="fsig_0" class="xl-sig-inp" placeholder="Nhập người lập / in..." oninput="onSignerInput(0,this.value)"></td>
+                  <td><input type="text" id="fsig_1" class="xl-sig-inp" placeholder="Kiểm tra..." oninput="onSignerInput(1,this.value)"></td>
+                  <td><input type="text" id="fsig_2" class="xl-sig-inp" placeholder="Part Leader Inno..." oninput="onSignerInput(2,this.value)"></td>
+                  <td><input type="text" id="fsig_3" class="xl-sig-inp" placeholder="Phê duyệt..." oninput="onSignerInput(3,this.value)"></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="xl-form-foot no-print">
+              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+                <span id="ldGridStatus">Bấm Enter để xuống dòng (Shift+Enter lên dòng) · Sửa trực tiếp trên ô như Excel.</span>
+                <div class="sum-items" id="ldInpSummary" style="display:inline-flex;gap:10px;font-size:11.5px;font-weight:700"></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <button type="button" class="btn btn-sm" onclick="savePrintSigners()" title="Lưu tên 4 ô chữ ký mặc định lên Google Sheets">💾 Lưu chữ ký</button>
+                <span id="ldSyncTimeLbl"></span>
+              </div>
             </div>
           </div>
         </div>
 
-<!-- SUB 4: PHIẾU IN CA (EXACT EXCEL FORM IN Ca A / Ca C + NOTE SIGNERS) -->
+        <!-- SUB 4: PHIẾU IN CA (EXACT EXCEL FORM IN Ca A / Ca C + NOTE SIGNERS) -->
         <div id="ldPane_print" style="display:none">
           <div class="erp-card no-print">
             <div class="erp-row" style="align-items:end;gap:10px;flex-wrap:wrap">
@@ -2868,6 +2993,7 @@ function setLeaderSubTab(sub) {
     if (p) p.style.display = (k === sub) ? 'block' : 'none';
   });
   if (sub === 'summary') renderLeaderSummary();
+  const rb = document.getElementById('ldRuleBar'); if (rb) rb.style.display = (sub === 'input' || sub === 'print') ? 'none' : '';
   if (sub === 'input') { if (!ldDirty) loadLeaderShiftIntoGrid(); else renderLeaderGrid(); }
   if (sub === 'print') { syncSignerInputs(); renderLeaderPrintSlip(); }
   if (sub === 'master') renderLeaderMaster();
@@ -3245,28 +3371,57 @@ function handleLeaderGridKeyDown(e) {
   else if (curIdx < rows.length-1) focusCell(rows[curIdx+1]);
   else addLeaderGridRow(colIdx);
 }
+function updateLeaderGridFoot(ev) {
+  const foot = document.getElementById('ldGridFoot');
+  if (!foot) return;
+  if (!ev.length) { foot.innerHTML = ''; return; }
+  const sumB3 = ev.reduce((s, r) => s + (Number(r.b3) || 0), 0);
+  const sumNor = ev.reduce((s, r) => s + (Number(r.nor) || 0), 0);
+  const sumPts = ev.reduce((s, r) => s + (Number(r.pts) || 0), 0);
+  const sumAllow = ev.reduce((s, r) => s + (Number(r.allow) || 0), 0);
+  foot.innerHTML = `<tr>
+    <td colspan="3" style="text-align:right;padding-right:8px">Tổng cộng (${ev.length} dòng)</td>
+    <td>${sumB3}</td>
+    <td>${sumNor}</td>
+    <td colspan="3"></td>
+    <td>${sumPts.toFixed(1)}</td>
+    <td colspan="2"></td>
+    <td class="xl-money">${fmtVnd(sumAllow)}</td>
+    <td></td>
+    <td class="no-print"></td>
+  </tr>`;
+}
 function updateLeaderGridCell(idx, field, val) {
   const r = ldGridRows[idx]; if (!r) return;
   if (field === 'b3' || field === 'nor') r[field] = val === '' ? 0 : parseFloat(val);
   else if (field === 'hs' || field === 'oqc') r[field] = val === '' ? '' : parseFloat(val);
   else r[field] = val;
   ldDirty = true;
-  // Soft refresh calculated cells in entire table (since Block 3 rule depends on peer rows!)
+  // Soft refresh calculated cells & conditional colors in entire Excel form
   const dt = document.getElementById('ldInpDate').value;
   const sh = document.getElementById('ldInpShift').value;
   const ev = evalLeaderRows(ldGridRows.map(x => ({ ...x, date: dt, shift: sh, hs: x.hs===''?null:x.hs/100, oqc: x.oqc===''?null:x.oqc/100 })));
   ev.forEach((eRow, i) => {
     const tr = document.querySelector(`#ldGridBody tr[data-idx="${i}"]`);
     if (!tr) return;
-    tr.querySelector('.lc-id').textContent = eRow.empId || '—';
-    tr.querySelector('.lc-kpi').innerHTML = `<span class="pill-st ${kpiClass(eRow.kpi)}">${fmtPct(eRow.kpi,0)}</span>`;
+    tr.querySelector('.lc-id').textContent = eRow.empId || '';
+    const hsTd = tr.querySelector('.lc-hs');
+    if (hsTd) hsTd.className = `lc-hs ${stClass(eRow.hs)}`;
+    const oqcTd = tr.querySelector('.lc-oqc');
+    if (oqcTd) oqcTd.className = `lc-oqc ${oqcClass(eRow.oqc)}`;
+    const kpiTd = tr.querySelector('.lc-kpi');
+    if (kpiTd) {
+      kpiTd.className = `lc-kpi xl-auto ${kpiClass(eRow.kpi)}`;
+      kpiTd.innerHTML = `<b>${fmtPct(eRow.kpi, 0)}</b>`;
+    }
     tr.querySelector('.lc-pts').textContent = eRow.pts.toFixed(1);
     tr.querySelector('.lc-rhs').innerHTML = `<span style="font-weight:700;color:${eRow.resHs==='Pass'?'#15803d':'#b91c1c'}">${eRow.resHs}</span>`;
     tr.querySelector('.lc-rcl').innerHTML = `<span style="font-weight:700;color:${eRow.resCl==='Pass'?'#15803d':'#b91c1c'}">${eRow.resCl}</span>`;
-    tr.querySelector('.lc-rule').innerHTML = eRow.ruleStatus==='single_b3' ? '<span class="ld-b3-warn">Chỉ 1 B3 (0đ)</span>' : (eRow.ruleStatus==='b3_ok' ? '<span class="ld-b3-ok">≥2 B3 ✓</span>' : '<span style="color:#64748b">OK</span>');
+    tr.querySelector('.lc-rule').innerHTML = eRow.ruleStatus==='single_b3' ? '<span class="ld-b3-warn">Chỉ 1 B3 (0đ)</span>' : (eRow.ruleStatus==='b3_ok' ? '<span class="ld-b3-ok">≥2 B3 ✓</span>' : '');
     tr.querySelector('.lc-allow').textContent = fmtVnd(eRow.allow);
     tr.classList.toggle('row-dup', !!eRow.singleB3);
   });
+  updateLeaderGridFoot(ev);
   updateLeaderInputSummary(ev);
 }
 function updateLeaderInputSummary(ev) {
@@ -3274,43 +3429,49 @@ function updateLeaderInputSummary(ev) {
   const blocked = ev.filter(r=>r.singleB3).length;
   const pass = ev.filter(r=>r.kpi>=1).length;
   document.getElementById('ldInpSummary').innerHTML = `
-    <span>${ev.length} dòng</span>
-    <span class="sum-green">Đạt ≥100%: ${pass}</span>
-    ${blocked?`<span class="sum-orange">⚠ Chỉ 1 B3 (0đ): ${blocked}</span>`:''}
-    <span class="sum-blue">💰 Tổng trợ cấp ca: ${fmtVnd(totAllow)} đ</span>
+    <span class="sum-green">Đạt ≥100%: ${pass}/${ev.length}</span>
+    ${blocked?`<span class="sum-orange">⚠ 1 B3 (0đ): ${blocked}</span>`:''}
+    <span class="sum-blue">💰 ${fmtVnd(totAllow)} đ</span>
   `;
-  document.getElementById('ldGridStatus').textContent = ldDirty ? `● Có thay đổi chưa lưu (${ev.length} dòng) — bấm "Lưu dữ liệu".` : `Đang hiển thị ${ev.length} dòng đã lưu · Bấm Enter để xuống dòng.`;
+  document.getElementById('ldGridStatus').textContent = ldDirty ? `● Có thay đổi chưa lưu (${ev.length} dòng) — bấm "Lưu dữ liệu".` : `Đang hiển thị ${ev.length} dòng đã lưu · Bấm Enter xuống dòng, Shift+Enter lên dòng.`;
 }
 function renderLeaderGrid() {
   const tbody = document.getElementById('ldGridBody'); if (!tbody) return;
+  const imgSrc = document.getElementById('hdrLogo')?.src;
+  const fl = document.getElementById('ldFormLogo');
+  if (fl && imgSrc) fl.src = imgSrc;
   const dt = document.getElementById('ldInpDate').value;
   const sh = document.getElementById('ldInpShift').value;
   const ev = evalLeaderRows(ldGridRows.map(x => ({ ...x, date: dt, shift: sh, hs: x.hs===''?null:x.hs/100, oqc: x.oqc===''?null:x.oqc/100 })));
   if (!ldGridRows.length) {
-    tbody.innerHTML = '<tr><td colspan="15" style="padding:24px;color:#64748b">Chưa có dữ liệu ca này. Bấm <b>"📋 Lấy DS Leader ca trước"</b> hoặc <b>"+ Thêm dòng"</b>.</td></tr>';
-    updateLeaderInputSummary(ev); return;
+    tbody.innerHTML = '<tr><td colspan="14" style="padding:26px;color:#64748b;font-family:\'Segoe UI\',sans-serif">Chưa có dữ liệu ca này. Bấm <b>"📋 Lấy DS Leader ca trước"</b>, <b>"🔄 Lấy chạy line next.erp"</b> hoặc <b>"+ Thêm dòng"</b>.</td></tr>';
+    updateLeaderGridFoot(ev);
+    updateLeaderInputSummary(ev);
+    if (typeof syncSignerInputs === 'function') syncSignerInputs();
+    return;
   }
   tbody.innerHTML = ldGridRows.map((r, i) => {
     const e = ev[i];
     return `<tr data-idx="${i}" class="${e.singleB3?'row-dup':''}">
-      <td>${i+1}</td>
-      <td><input type="text" list="dlLeaders" value="${esc(r.leader)}" placeholder="Tên Leader..." oninput="updateLeaderGridCell(${i},'leader',this.value)"></td>
-      <td class="cell-auto-num lc-id">${esc(e.empId||'—')}</td>
-      <td><input type="text" list="dlLines" value="${esc(r.line)}" placeholder="Line..." oninput="updateLeaderGridCell(${i},'line',this.value)"></td>
-      <td><input type="number" step="1" min="0" value="${r.b3}" oninput="updateLeaderGridCell(${i},'b3',this.value)"></td>
-      <td><input type="number" step="1" min="0" value="${r.nor}" oninput="updateLeaderGridCell(${i},'nor',this.value)"></td>
-      <td><input type="number" step="0.01" min="0" max="200" value="${r.hs}" placeholder="%" oninput="updateLeaderGridCell(${i},'hs',this.value)"></td>
-      <td><input type="number" step="0.01" min="0" max="100" value="${r.oqc}" placeholder="%" oninput="updateLeaderGridCell(${i},'oqc',this.value)"></td>
-      <td class="lc-kpi"><span class="pill-st ${kpiClass(e.kpi)}">${fmtPct(e.kpi,0)}</span></td>
-      <td class="cell-auto-num lc-pts">${e.pts.toFixed(1)}</td>
-      <td class="lc-rhs"><span style="font-weight:700;color:${e.resHs==='Pass'?'#15803d':'#b91c1c'}">${e.resHs}</span></td>
-      <td class="lc-rcl"><span style="font-weight:700;color:${e.resCl==='Pass'?'#15803d':'#b91c1c'}">${e.resCl}</span></td>
-      <td class="lc-rule">${e.ruleStatus==='single_b3'?'<span class="ld-b3-warn">Chỉ 1 B3 (0đ)</span>':(e.ruleStatus==='b3_ok'?'<span class="ld-b3-ok">≥2 B3 ✓</span>':'<span style="color:#64748b">OK</span>')}</td>
-      <td class="ld-money lc-allow">${fmtVnd(e.allow)}</td>
-      <td><button type="button" class="row-del" onclick="deleteLeaderGridRow(${i})">✕</button></td>
+      <td class="xl-auto">${i+1}</td>
+      <td class="xl-leader-cell"><div class="xl-leader-wrap"><input type="text" class="xl-cell-input left" list="dlLeaders" value="${esc(r.leader)}" placeholder="Tên Leader..." oninput="updateLeaderGridCell(${i},'leader',this.value)"><span class="xl-empid lc-id">${esc(e.empId||'')}</span></div></td>
+      <td><input type="text" class="xl-cell-input" list="dlLines" value="${esc(r.line)}" placeholder="Line..." oninput="updateLeaderGridCell(${i},'line',this.value)"></td>
+      <td><input type="number" class="xl-cell-input" step="1" min="0" value="${r.b3}" oninput="updateLeaderGridCell(${i},'b3',this.value)"></td>
+      <td><input type="number" class="xl-cell-input" step="1" min="0" value="${r.nor}" oninput="updateLeaderGridCell(${i},'nor',this.value)"></td>
+      <td class="lc-hs ${stClass(e.hs)}"><input type="number" class="xl-cell-input pct" step="0.01" min="0" max="200" value="${r.hs}" placeholder="%" oninput="updateLeaderGridCell(${i},'hs',this.value)"></td>
+      <td class="lc-oqc ${oqcClass(e.oqc)}"><input type="number" class="xl-cell-input pct" step="0.01" min="0" max="100" value="${r.oqc}" placeholder="%" oninput="updateLeaderGridCell(${i},'oqc',this.value)"></td>
+      <td class="lc-kpi xl-auto ${kpiClass(e.kpi)}"><b>${fmtPct(e.kpi,0)}</b></td>
+      <td class="lc-pts xl-auto">${e.pts.toFixed(1)}</td>
+      <td class="lc-rhs xl-auto"><span style="font-weight:700;color:${e.resHs==='Pass'?'#15803d':'#b91c1c'}">${e.resHs}</span></td>
+      <td class="lc-rcl xl-auto"><span style="font-weight:700;color:${e.resCl==='Pass'?'#15803d':'#b91c1c'}">${e.resCl}</span></td>
+      <td class="lc-allow xl-money">${fmtVnd(e.allow)}</td>
+      <td class="lc-rule xl-sign">${e.ruleStatus==='single_b3'?'<span class="ld-b3-warn">Chỉ 1 B3 (0đ)</span>':(e.ruleStatus==='b3_ok'?'<span class="ld-b3-ok">≥2 B3 ✓</span>':'')}</td>
+      <td class="no-print"><button type="button" class="xl-del-btn" onclick="deleteLeaderGridRow(${i})" title="Xóa dòng">✕</button></td>
     </tr>`;
   }).join('');
+  updateLeaderGridFoot(ev);
   updateLeaderInputSummary(ev);
+  if (typeof syncSignerInputs === 'function') syncSignerInputs();
 }
 async function saveLeaderShiftBatch() {
   const dt = document.getElementById('ldInpDate').value;
@@ -3368,7 +3529,11 @@ function syncSignerInputs() {
     const lbl = document.getElementById('sigLbl_' + i);
     const inp = document.getElementById('sig_' + i);
     if (lbl) lbl.textContent = i === 0 ? `${s.role} (Người in phiếu)` : s.role;
-    if (inp) inp.value = s.name || '';
+    if (inp && document.activeElement !== inp) inp.value = s.name || '';
+    const flbl = document.getElementById('fsigLbl_' + i);
+    const finp = document.getElementById('fsig_' + i);
+    if (flbl) flbl.textContent = s.role;
+    if (finp && document.activeElement !== finp) finp.value = s.name || '';
   });
 }
 
@@ -3380,13 +3545,17 @@ function onSignerInput(idx, val) {
   if (idx === 0) {
     try { localStorage.setItem(PREPARER_STORAGE_KEY, val); } catch (_) {}
   }
+  const s1 = document.getElementById('sig_' + idx);
+  const s2 = document.getElementById('fsig_' + idx);
+  if (s1 && document.activeElement !== s1) s1.value = val;
+  if (s2 && document.activeElement !== s2) s2.value = val;
   renderLeaderPrintSlip();
 }
 
 async function savePrintSigners() {
   const sigs = [0, 1, 2, 3].map(i => ({
     role: (leaderState.signers && leaderState.signers[i]?.role) || DEFAULT_PRINT_SIGNERS[i].role,
-    name: (document.getElementById('sig_' + i)?.value || '').trim(),
+    name: (ldSubTab === 'input' ? (document.getElementById('fsig_' + i)?.value ?? '') : (document.getElementById('sig_' + i)?.value ?? '')).trim(),
   }));
   try { localStorage.setItem(PREPARER_STORAGE_KEY, sigs[0].name); } catch (_) {}
   leaderState.signers = sigs;
