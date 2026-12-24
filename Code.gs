@@ -240,6 +240,9 @@ function getErpSyncInfo() {
     lastResult: props.getProperty('ERP_LAST_RESULT') || '',
     lastOk: props.getProperty('ERP_LAST_OK') === 'true' ? true : (props.getProperty('ERP_LAST_OK') === 'false' ? false : null),
     lastError: props.getProperty('ERP_LAST_ERROR') || '',
+    lastLeaderSync: props.getProperty('ERP_LAST_LEADER_SYNC') || '',
+    lastLeaderResult: props.getProperty('ERP_LAST_LEADER_RESULT') || '',
+    lastLeaderError: props.getProperty('ERP_LAST_LEADER_ERROR') || '',
   };
 }
 
@@ -350,18 +353,290 @@ function syncUphFromErp() {
   }
 }
 
+function fetchErpJson(baseUrl, apiKey, apiSecret, pathWithQuery) {
+  const resp = UrlFetchApp.fetch(`${baseUrl}${pathWithQuery}`, {
+    method: 'get',
+    headers: {
+      'Authorization': `token ${apiKey}:${apiSecret}`,
+      'Accept': 'application/json',
+    },
+    muteHttpExceptions: true,
+  });
+  const code = resp.getResponseCode();
+  if (code < 200 || code >= 300) {
+    throw new Error(`HTTP ${code} từ next.erp khi gọi ${pathWithQuery.split('?')[0]} (kiểm tra API Key/Secret và quyền đọc)`);
+  }
+  const payload = JSON.parse(resp.getContentText() || '{}');
+  return payload.data || [];
+}
+
+function lookupUphForErp(uphList, modelName, apUph) {
+  const k = String(modelName || '').trim().toLowerCase();
+  const apVal = Number(apUph) || 0;
+  const apInt = Math.round(apVal);
+  const candidates = [k, k.replace(/\s+b3$/i, ' block 3'), k.replace(/\s+block\s*3$/i, ' b3')];
+  for (const ck of candidates) {
+    if (!ck) continue;
+    const f = uphList.find(u => String(u.model || '').trim().toLowerCase() === ck && Number(u.uph100) > 0);
+    if (f) {
+      const lv = Number(f.uph100);
+      if (apVal <= 0 || Math.round(lv) === apInt) return lv;
+    }
+  }
+  return apVal;
+}
+
+function shiftCodeToLabel(sh) {
+  const s = String(sh || '').trim().toLowerCase();
+  if (s === 'night' || s === 'c' || s === 'ca c') return 'Ca C';
+  return 'Ca A';
+}
+
+function canonLineErpKey(ln) {
+  return canonLineName(ln).toLowerCase();
+}
+
+function fetchErpModelMap(baseUrl, apiKey, apiSecret) {
+  const fields = encodeURIComponent(JSON.stringify(['name', 'model_name']));
+  const rows = fetchErpJson(baseUrl, apiKey, apiSecret, `/api/resource/Model%20Template?fields=${fields}&limit_page_length=500`);
+  const map = {};
+  for (const r of rows) map[String(r.name)] = String(r.model_name || r.name).trim();
+  return map;
+}
+
+function fetchErpEmployeeMap(baseUrl, apiKey, apiSecret, empIds) {
+  const uniq = Array.from(new Set((empIds || []).map(x => String(x || '').trim()).filter(Boolean)));
+  if (!uniq.length) return {};
+  const map = {};
+  for (let i = 0; i < uniq.length; i += 80) {
+    const chunk = uniq.slice(i, i + 80);
+    const fields = encodeURIComponent(JSON.stringify(['name', 'employee_name']));
+    const filters = encodeURIComponent(JSON.stringify([['name', 'in', chunk]]));
+    const rows = fetchErpJson(baseUrl, apiKey, apiSecret, `/api/resource/Employee?fields=${fields}&filters=${filters}&limit_page_length=200`);
+    for (const r of rows) map[String(r.name)] = canonLeaderName(r.employee_name || r.name);
+  }
+  return map;
+}
+
+function fetchErpOqcMap(baseUrl, apiKey, apiSecret, dateFrom, dateTo) {
+  const fields = encodeURIComponent(JSON.stringify(['shift_date', 'shift', 'routing', 'ng_qty']));
+  const filters = encodeURIComponent(JSON.stringify([['shift_date', 'between', [dateFrom, dateTo]]]));
+  const rows = fetchErpJson(baseUrl, apiKey, apiSecret, `/api/resource/OQC%20Session%20Summary?fields=${fields}&filters=${filters}&limit_page_length=500`);
+  const map = {};
+  for (const r of rows) {
+    const dt = fmtDateISO(r.shift_date);
+    const sh = String(r.shift || '').trim().toUpperCase();
+    const ln = canonLineErpKey(r.routing);
+    if (!dt || !ln) continue;
+    map[`${dt}|${sh}|${ln}`] = Number(r.ng_qty) || 0;
+  }
+  return map;
+}
+
+function fetchErpActualProduction(baseUrl, apiKey, apiSecret, dateFrom, dateTo) {
+  const fields = encodeURIComponent(JSON.stringify([
+    'plan_date', 'shift', 'line', 'model', 'line_leader',
+    'working_time', 'output', 'uph_100', 'oqc_rate'
+  ]));
+  const filters = encodeURIComponent(JSON.stringify([
+    ['is_total', '=', 1],
+    ['plan_date', 'between', [dateFrom, dateTo]],
+  ]));
+  return fetchErpJson(baseUrl, apiKey, apiSecret, `/api/resource/Actual%20Production?fields=${fields}&filters=${filters}&limit_page_length=500&order_by=plan_date%20asc,line%20asc`);
+}
+
+function getErpCreds() {
+  const props = PropertiesService.getScriptProperties();
+  return {
+    props,
+    baseUrl: String(props.getProperty('ERPNEXT_URL') || '').trim().replace(/\/+$/, ''),
+    apiKey: String(props.getProperty('ERPNEXT_API_KEY') || '').trim(),
+    apiSecret: String(props.getProperty('ERPNEXT_API_SECRET') || '').trim(),
+  };
+}
+
+/**
+ * Dong bo du lieu chay line cho Danh gia Leader tu next.erp:
+ * Actual Production (is_total=1) + Model Template + Employee + OQC Session Summary.
+ * Tu dong ap dung rule >=2 line Block 3 va OQC% = ng_qty / (output + ng_qty).
+ */
+function syncLeaderRunsFromErp(dateFrom, dateTo, opts) {
+  opts = opts || {};
+  const { props, baseUrl, apiKey, apiSecret } = getErpCreds();
+  if (!baseUrl || !apiKey || !apiSecret) {
+    return { ok: false, error: 'Chưa cấu hình ERPNEXT_URL / ERPNEXT_API_KEY / ERPNEXT_API_SECRET trong Script Properties' };
+  }
+  const dFrom = fmtDateISO(dateFrom);
+  const dTo = fmtDateISO(dateTo || dateFrom);
+  if (!dFrom || !dTo) return { ok: false, error: 'Thiếu khoảng ngày đồng bộ' };
+  const shiftFilter = opts.shift ? normShift(opts.shift) : '';
+  const shouldSave = opts.save !== false;
+  const nowStr = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm:ss');
+
+  try {
+    const apRows = fetchErpActualProduction(baseUrl, apiKey, apiSecret, dFrom, dTo);
+    const filteredAp = shiftFilter ? apRows.filter(a => shiftCodeToLabel(a.shift) === shiftFilter) : apRows;
+    const modelMap = fetchErpModelMap(baseUrl, apiKey, apiSecret);
+    const empIds = filteredAp.map(a => a.line_leader).filter(Boolean);
+    const empMap = fetchErpEmployeeMap(baseUrl, apiKey, apiSecret, empIds);
+    const oqcMap = fetchErpOqcMap(baseUrl, apiKey, apiSecret, dFrom, dTo);
+
+    const ss = getSS();
+    const shU = ensureSheet(ss, SHEETS.UPH, ['Model','Code','Type','MP Total','T/T chuẩn (s)','UPH 100%','UPH 60%']);
+    const uphList = readUphList(shU);
+
+    const built = [];
+    const newLeaders = {};
+    let skipped = 0;
+
+    for (const a of filteredAp) {
+      const dt = fmtDateISO(a.plan_date);
+      const shiftLbl = shiftCodeToLabel(a.shift);
+      const shCode = shiftLbl === 'Ca A' ? 'A' : 'C';
+      const ln = canonLineName(a.line);
+      const outQty = Number(a.output) || 0;
+      const wtMin = Number(a.working_time) || 0;
+      const ng = oqcMap.hasOwnProperty(`${dt}|${shCode}|${ln.toLowerCase()}`) ? oqcMap[`${dt}|${shCode}|${ln.toLowerCase()}`] : null;
+      const apOqc = Number(a.oqc_rate) || 0;
+
+      // Bo qua dong rong hoac dong chay thu < 4h khong co OQC
+      if (!dt || !ln || outQty <= 0 || (wtMin < 240 && ng === null && apOqc <= 0)) {
+        skipped++;
+        continue;
+      }
+
+      const rawModel = String(a.model || '').trim();
+      const modelName = modelMap[rawModel] || rawModel;
+      const isB3 = /block\s*3|\bb3\b/i.test(modelName) ? 1 : 0;
+      const empId = String(a.line_leader || '').trim();
+      const leaderName = canonLeaderName(empMap[empId] || empId);
+      if (!leaderName) { skipped++; continue; }
+
+      const uph = lookupUphForErp(uphList, modelName, a.uph_100);
+      const wtH = wtMin / 60;
+      const hs = (wtH > 0 && uph > 0) ? Math.round((outQty / (wtH * uph)) * 10000) / 10000 : null;
+      const oqc = (ng !== null && (outQty + ng) > 0)
+        ? Math.round((ng / (outQty + ng)) * 10000) / 10000
+        : (apOqc > 0 ? Math.round((apOqc / 100) * 10000) / 10000 : null);
+
+      newLeaders[leaderName.toLowerCase()] = { name: leaderName, empId: empMap[empId] ? empId : '' };
+      built.push({ date: dt, shift: shiftLbl, leader: leaderName, line: ln, b3: isB3, nor: isB3 ? 0 : 1, hs, oqc, model: modelName });
+    }
+
+    built.sort((a, b) => (a.date + a.shift + a.leader + a.line).localeCompare(b.date + b.shift + b.leader + b.line));
+
+    let addedLeaders = 0;
+    let blockedCount = 0;
+    if (shouldSave && built.length) {
+      const shLD = ensureSheet(ss, SHEETS.LEADERS, ['Name', 'ID']);
+      const shLK = ensureSheet(ss, SHEETS.LEADER_KPI, ['Date','Shift','Leader','Line','Block3','Normal','HS','OQC','KPI','Points','ResHS','ResCL','Allowance','Week','Month','Year','EmpID']);
+      const { idMap } = readLeaderMaster(shLD);
+      const ldToAdd = [];
+      for (const k in newLeaders) {
+        if (!idMap.hasOwnProperty(k)) {
+          ldToAdd.push([newLeaders[k].name, newLeaders[k].empId]);
+          idMap[k] = newLeaders[k].empId;
+        }
+      }
+      if (ldToAdd.length) {
+        shLD.getRange(shLD.getLastRow() + 1, 1, ldToAdd.length, 2).setValues(ldToAdd);
+        addedLeaders = ldToAdd.length;
+      }
+
+      const replaceKeys = {};
+      for (const r of built) replaceKeys[`${r.date}|${r.shift}`] = true;
+      const allVals = shLK.getDataRange().getValues();
+      const keep = [allVals[0]];
+      for (let i = 1; i < allVals.length; i++) {
+        const d = fmtDateISO(allVals[i][0]);
+        const s = normShift(allVals[i][1]);
+        if (!replaceKeys[`${d}|${s}`]) keep.push(allVals[i]);
+      }
+
+      const computed = buildLeaderKpiSheetRows(built, idMap);
+      blockedCount = computed.filter(cr => Number(cr[8]) === 0 && (Number(cr[4]) === 1 && Number(cr[5]) === 0)).length;
+      for (const cr of computed) keep.push(cr);
+      shLK.clearContents();
+      if (keep.length > shLK.getMaxRows()) shLK.insertRowsAfter(shLK.getMaxRows(), keep.length - shLK.getMaxRows() + 50);
+      shLK.getRange(1, 1, keep.length, keep[0].length).setValues(keep);
+      bumpRev();
+    }
+
+    const scope = dFrom === dTo ? dFrom : `${dFrom}→${dTo}`;
+    const summary = `${built.length} dòng (${scope}${shiftFilter ? ' · ' + shiftFilter : ''}), bỏ qua ${skipped}, +${addedLeaders} Leader mới`;
+    props.setProperties({
+      ERP_LAST_LEADER_SYNC: nowStr,
+      ERP_LAST_LEADER_OK: 'true',
+      ERP_LAST_LEADER_RESULT: summary,
+      ERP_LAST_LEADER_ERROR: '',
+    });
+    return { ok: true, serverTime: nowStr, summary, count: built.length, skipped, addedLeaders, blockedCount, rows: built };
+  } catch (err) {
+    const errMsg = String(err);
+    props.setProperties({ ERP_LAST_LEADER_SYNC: nowStr, ERP_LAST_LEADER_OK: 'false', ERP_LAST_LEADER_ERROR: errMsg });
+    return { ok: false, error: errMsg };
+  }
+}
+
+/**
+ * Doc xem truoc (KHONG ghi de sheet ASSY_History) san luong ASSY tu Actual Production (is_total=1).
+ */
+function fetchErpAssyPreview(dateVal, shiftVal) {
+  const { baseUrl, apiKey, apiSecret } = getErpCreds();
+  if (!baseUrl || !apiKey || !apiSecret) {
+    return { ok: false, error: 'Chưa cấu hình ERPNEXT_URL / ERPNEXT_API_KEY / ERPNEXT_API_SECRET trong Script Properties' };
+  }
+  const dt = fmtDateISO(dateVal);
+  const sh = normShift(shiftVal);
+  if (!dt) return { ok: false, error: 'Thiếu ngày' };
+  try {
+    const apRows = fetchErpActualProduction(baseUrl, apiKey, apiSecret, dt, dt);
+    const modelMap = fetchErpModelMap(baseUrl, apiKey, apiSecret);
+    const rows = [];
+    for (const a of apRows) {
+      if (shiftCodeToLabel(a.shift) !== sh) continue;
+      const outQty = Math.round(Number(a.output) || 0);
+      const wtMin = Number(a.working_time) || 0;
+      if (outQty <= 0 || wtMin <= 0) continue;
+      const rawModel = String(a.model || '').trim();
+      rows.push({
+        line: canonLineName(a.line),
+        model: modelMap[rawModel] || rawModel,
+        wt: Math.round((wtMin / 60) * 100) / 100,
+        prod: outQty,
+      });
+    }
+    rows.sort((a, b) => a.line.localeCompare(b.line));
+    return { ok: true, date: dt, shift: sh, count: rows.length, rows };
+  } catch (err) {
+    return { ok: false, error: String(err) };
+  }
+}
+
+function syncYesterdayLeaderFromErp() {
+  const y = new Date(Date.now() - 86400000);
+  const yStr = Utilities.formatDate(y, 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd');
+  return syncLeaderRunsFromErp(yStr, yStr, { save: true });
+}
+
+function syncAllFromErpAuto() {
+  const u = syncUphFromErp();
+  const l = syncYesterdayLeaderFromErp();
+  return { uph: u, leader: l };
+}
+
 /**
  * Chay 1 lan trong Apps Script de cai dat trigger tu dong keo UPH moi 30 phut.
  */
 function installErpSyncTrigger() {
   const existing = ScriptApp.getProjectTriggers();
   for (const t of existing) {
-    if (t.getHandlerFunction() === 'syncUphFromErp') {
+    if (t.getHandlerFunction() === 'syncUphFromErp' || t.getHandlerFunction() === 'syncAllFromErpAuto') {
       ScriptApp.deleteTrigger(t);
     }
   }
-  ScriptApp.newTrigger('syncUphFromErp').timeBased().everyMinutes(30).create();
-  return 'Đã cài đặt tự động đồng bộ UPH từ next.erp mỗi 30 phút.';
+  ScriptApp.newTrigger('syncAllFromErpAuto').timeBased().everyMinutes(30).create();
+  return 'Đã cài đặt tự động đồng bộ UPH & dữ liệu chạy line Leader (ngày hôm qua) từ next.erp mỗi 30 phút.';
 }
 
 function readAllData() {
@@ -471,6 +746,14 @@ function doPost(e) {
 
     if (action === 'syncErpUph') {
       return jsonOut(syncUphFromErp());
+    }
+
+    if (action === 'syncErpLeader') {
+      return jsonOut(syncLeaderRunsFromErp(body.dateFrom || body.date, body.dateTo || body.dateFrom || body.date, { shift: body.shift || '', save: body.save !== false }));
+    }
+
+    if (action === 'fetchErpAssy') {
+      return jsonOut(fetchErpAssyPreview(body.date, body.shift));
     }
 
     if (action === 'saveLeaderShift' || action === 'bulkLeader' || action === 'saveLeaderMaster' || action === 'deleteLeaderMaster') {

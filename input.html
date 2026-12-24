@@ -554,6 +554,7 @@
         <div class="erp-action-bar">
           <div class="erp-action-left">
             <button class="btn btn-sm" onclick="copyFromPrevShift()" title="Sao chép danh sách Line & Model từ ca gần nhất để chỉ cần nhập sản lượng">📋 Lấy Line ca trước</button>
+            <button class="btn btn-green-soft btn-sm" id="btnInpFetchErp" onclick="fetchErpAssyIntoGrid()" title="Kéo bản nháp sản lượng ASSY từ hệ thống next.erp (Actual Production) — chưa ghi đè cho tới khi bấm Lưu">🔄 Lấy SL next.erp</button>
             <button class="btn btn-sm" onclick="openPasteModal()" title="Dán nhiều dòng từ Excel / Zalo">📥 Dán từ Excel</button>
             <button class="btn btn-sm" onclick="openQuickModelModal()">+ Model mới</button>
             <button class="btn btn-sm" onclick="openQuickLineModal()">+ Line mới</button>
@@ -743,6 +744,7 @@
           <div class="erp-action-bar no-print">
             <div class="erp-action-left">
               <button class="btn btn-sm" onclick="copyLeaderPrevShift()">📋 Lấy DS Leader ca trước</button>
+              <button class="btn btn-green-soft btn-sm" id="btnLdSyncErp" onclick="syncErpLeaderShift()" title="Tự lấy dữ liệu chạy line, HS% và OQC% trực tiếp từ hệ thống next.erp (Actual Production + OQC Session Summary)">🔄 Lấy chạy line next.erp</button>
               <button class="btn btn-sm" onclick="autoFillLeaderHsFromAssy()" title="Tự lấy ST% từ dữ liệu ASSY theo đúng (Ngày, Ca, Line)">⚡ Tự lấy HS% từ ASSY</button>
               <button class="btn btn-sm" onclick="openLeaderPasteModal()">📥 Dán từ Excel</button>
             </div>
@@ -1039,7 +1041,7 @@
       <div>ERPNEXT_API_SECRET = &lt;API Secret&gt;</div>
     </div>
     <p style="font-size:12px;color:var(--muted);margin:8px 0 0">
-      Sau đó chạy hàm <code>installErpSyncTrigger</code> <b>1 lần</b> trong Apps Script để tự động kéo <b>Model UPH</b> mỗi 30 phút
+      Sau đó chạy hàm <code>installErpSyncTrigger</code> <b>1 lần</b> trong Apps Script để tự động kéo <b>Model UPH</b> &amp; <b>dữ liệu chạy line Leader (ngày hôm qua)</b> mỗi 30 phút
       (hoặc bấm nút <b>🔄 Đồng bộ next.erp</b> ở đây bất cứ lúc nào).<br>
       Quy tắc: chỉ lấy <code>uph_100 &gt; 0</code>, giữ nguyên số lẻ Excel nếu làm tròn trùng.
     </p>
@@ -3042,6 +3044,61 @@ function copyLeaderPrevShift() {
   renderLeaderGrid();
   showToast(`📋 Đã lấy ${ldGridRows.length} dòng Leader từ ${fmtDateVN(lastD)} (${sh})!`);
 }
+async function syncErpLeaderShift() {
+  const dt = document.getElementById('ldInpDate').value;
+  const sh = document.getElementById('ldInpShift').value;
+  if (!dt) { showToast('⚠ Vui lòng chọn ngày!'); return; }
+  if (!isGsheetReady()) { openSheetConfigModal(); showToast('⚠ Hãy kết nối Google Sheets trước!'); return; }
+  const btn = document.getElementById('btnLdSyncErp');
+  if (btn) btn.disabled = true;
+  showToast(`🔄 Đang lấy dữ liệu chạy line (${fmtDateVN(dt)} · ${sh}) từ next.erp...`);
+  try {
+    const res = await gsPost({ action: 'syncErpLeader', dateFrom: dt, dateTo: dt, shift: sh, save: true });
+    ldDirty = false;
+    await loadLeaderData(false);
+    document.getElementById('ldMonthSelect').value = monthKey(dt);
+    populateLeaderDates(false);
+    document.getElementById('ldDateSelect').value = dt;
+    renderLeaderSummary();
+    loadLeaderShiftIntoGrid();
+    showToast(`✅ next.erp: ${res.summary}` + (res.blockedCount ? ` · Chặn ${res.blockedCount} dòng 1 B3 (0đ)` : ''));
+  } catch (e) {
+    showToast('⚠ ' + e.message);
+    if (String(e.message || '').toLowerCase().includes('script properties')) openErpConfigModal();
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function fetchErpAssyIntoGrid() {
+  const dt = document.getElementById('inpDate').value;
+  const sh = document.getElementById('inpShift').value;
+  const mode = document.getElementById('inpMode').value;
+  if (mode !== 'assy') { showToast('⚠ Nút này dùng cho bảng ASSY (hãy chọn Bảng nhập = ASSY).'); return; }
+  if (!dt) { showToast('⚠ Vui lòng chọn ngày!'); return; }
+  if (!isGsheetReady()) { openSheetConfigModal(); showToast('⚠ Hãy kết nối Google Sheets trước!'); return; }
+  const btn = document.getElementById('btnInpFetchErp');
+  if (btn) btn.disabled = true;
+  showToast(`🔄 Đang kéo sản lượng ASSY (${fmtDateVN(dt)} · ${sh}) từ next.erp...`);
+  try {
+    const res = await gsPost({ action: 'fetchErpAssy', date: dt, shift: sh });
+    if (!res.rows || !res.rows.length) {
+      showToast(`⚠ Không có dữ liệu Actual Production (is_total=1) ngày ${fmtDateVN(dt)} · ${sh}.`);
+      return;
+    }
+    if (gridRows.length && !confirm(`Tải ${res.rows.length} dòng từ next.erp vào bản nháp (chưa ghi đè dữ liệu đã lưu cho đến khi bấm "Lưu dữ liệu")?`)) return;
+    gridRows = res.rows.map(r => ({ line: r.line, model: r.model, wt: r.wt, prod: r.prod, group: 'ASSY', isNew: true }));
+    dirty = true;
+    renderGrid();
+    showToast(`✅ Đã tải ${res.rows.length} dòng nháp từ next.erp — hãy kiểm tra rồi bấm "Lưu dữ liệu"!`);
+  } catch (e) {
+    showToast('⚠ ' + e.message);
+    if (String(e.message || '').toLowerCase().includes('script properties')) openErpConfigModal();
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 function autoFillLeaderHsFromAssy() {
   const dt = document.getElementById('ldInpDate').value;
   const sh = document.getElementById('ldInpShift').value;
