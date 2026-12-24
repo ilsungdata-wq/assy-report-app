@@ -706,8 +706,13 @@
 
         <div class="erp-card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
-            <strong style="font-size:14px">🎯 Cài đặt UPH TARGET (thêm thủ công Model)</strong>
-            <input type="text" id="fltU_q" placeholder="Tìm Model / Code..." oninput="renderUphTable()" style="padding:5px 9px;border:1px solid var(--border);border-radius:6px;width:210px">
+            <strong style="font-size:14px">🎯 Cài đặt UPH TARGET (tự động từ next.erp / thêm thủ công)</strong>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              <span id="erpSyncBadge" class="past-pill" title="Trạng thái đồng bộ Model UPH từ next.erp">next.erp: Chưa cấu hình API</span>
+              <button type="button" class="btn btn-sm" id="btnErpCfg" onclick="openErpConfigModal()" title="Cấu hình API Key/Secret kết nối next.erp">🔑 API next.erp</button>
+              <button type="button" class="btn btn-green-soft btn-sm" id="btnSyncErp" onclick="syncErpUphNow()" title="Kéo Model UPH mới nhất từ next.erp (chỉ lấy model có uph_100 > 0, giữ nguyên số lẻ nếu trùng)">🔄 Đồng bộ next.erp</button>
+              <input type="text" id="fltU_q" placeholder="Tìm Model / Code..." oninput="renderUphTable()" style="padding:5px 9px;border:1px solid var(--border);border-radius:6px;width:190px">
+            </div>
           </div>
           <form style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;align-items:end;margin-bottom:10px" onsubmit="addUphRow(event)">
             <div class="erp-field" style="min-width:0"><label>Model *</label><input type="text" id="inU_model" placeholder="VD: S960" required></div>
@@ -840,6 +845,32 @@
       <button class="btn btn-danger-soft" onclick="clearSheetConfig()">Ngắt kết nối</button>
       <button class="btn" onclick="closeModal('gsheetModal')">Đóng</button>
       <button class="btn btn-dark" onclick="saveSheetConfig()">✓ Lưu &amp; Tải dữ liệu</button>
+    </div>
+  </div>
+</div>
+
+<!-- next.erp UPH Sync Info Modal (Apps Script) -->
+<div class="modal-bg" id="erpConfigModal">
+  <div class="modal" style="max-width:500px">
+    <h3>🔑 Tự động đồng bộ UPH từ next.erp (Apps Script)</h3>
+    <p style="font-size:12px;color:var(--muted);margin:6px 0 8px">
+      Để bảo mật, bản công khai <b>không lưu API Key/Secret trên trình duyệt hay GitHub</b>.
+      Hãy cấu hình trực tiếp trong <b>Google Sheet → Extensions → Apps Script → Project Settings → Script Properties</b>:
+    </p>
+    <div style="background:#f8fafc;border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-family:Consolas,monospace;font-size:11.5px;line-height:1.7">
+      <div>ERPNEXT_URL = https://&lt;ten-mien-erp&gt;</div>
+      <div>ERPNEXT_API_KEY = &lt;API Key&gt;</div>
+      <div>ERPNEXT_API_SECRET = &lt;API Secret&gt;</div>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin:8px 0 0">
+      Sau đó chạy hàm <code>installErpSyncTrigger</code> <b>1 lần</b> trong Apps Script để tự động kéo <b>Model UPH</b> mỗi 30 phút
+      (hoặc bấm nút <b>🔄 Đồng bộ next.erp</b> ở đây bất cứ lúc nào).<br>
+      Quy tắc: chỉ lấy <code>uph_100 &gt; 0</code>, giữ nguyên số lẻ Excel nếu làm tròn trùng.
+    </p>
+    <div id="erp_cfg_msg" style="font-size:12px;color:#0f172a;margin-top:8px"></div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('erpConfigModal')">Đóng</button>
+      <button class="btn btn-dark" onclick="syncErpUphNow()">🔄 Đồng bộ ngay</button>
     </div>
   </div>
 </div>
@@ -1222,6 +1253,7 @@ function refreshReportsAndMeta(keepDates=true) {
   renderArchive();
   renderLineChips();
   renderUphTable();
+  updateErpSyncBadge();
 }
 
 function selectLatestAssyDate() { const ds=[...new Set(state.assy.map(r=>r.date))].sort().reverse(); if(ds.length) document.getElementById('rptDateSelect').value=ds[0]; renderAssyReport(); }
@@ -2020,7 +2052,7 @@ function renderUphTable() {
     <td>${esc(u.type||'')}</td>
     <td>${u.mpTotal??''}</td>
     <td>${u.ttStd?fmtNum(u.ttStd,2):''}</td>
-    <td><input type="number" step="0.01" style="font-weight:700;border:1px solid #e2e8f0;border-radius:4px;padding:2px 5px;width:80px;text-align:right" value="${u.uph100}" onchange="editUph(${u.idx},'uph100',this.value)"></td>
+    <td><input type="number" step="0.01" style="font-weight:700;border:1px solid #e2e8f0;border-radius:4px;padding:2px 5px;width:102px;text-align:right" value="${u.uph100}" onchange="editUph(${u.idx},'uph100',this.value)"></td>
     <td class="num">${fmtNum(u.uph100*0.6,1)}</td>
     <td><button class="row-del" onclick="deleteUph(${u.idx})">✕</button></td>
   </tr>`).join('');
@@ -2365,6 +2397,61 @@ function downloadZaloPng() {
   const cv=document.getElementById('zaloCanvas');
   const a=document.createElement('a'); a.download=`bao_cao_${zaloTarget}.png`; a.href=cv.toDataURL('image/png'); a.click();
   showToast('⬇ Đã tải ảnh PNG!');
+}
+
+
+// ===== NEXT.ERP MODEL UPH AUTO-SYNC (VIA APPS SCRIPT) =====
+function updateErpSyncBadge() {
+  const el = document.getElementById('erpSyncBadge');
+  if (!el) return;
+  const info = state.erpSync;
+  if (!info || !info.configured) {
+    el.textContent = 'next.erp: Chưa gắn API Key';
+    el.style.background = '#f1f5f9'; el.style.color = '#475569'; el.style.borderColor = '#cbd5e1';
+    return;
+  }
+  if (info.lastOk === false) {
+    el.textContent = 'next.erp: Lỗi đồng bộ';
+    el.style.background = '#fee2e2'; el.style.color = '#991b1b'; el.style.borderColor = '#fca5a5';
+    el.title = info.lastError || '';
+  } else if (info.lastSync) {
+    const t = info.lastSync.split(' ')[1] || info.lastSync;
+    el.textContent = `next.erp ✓ ${t} (${info.intervalMinutes||30}p)`;
+    el.style.background = '#dcfce7'; el.style.color = '#15803d'; el.style.borderColor = '#86efac';
+    el.title = info.lastResult || '';
+  } else {
+    el.textContent = `next.erp: Sẵn sàng (${info.intervalMinutes||30}p)`;
+    el.style.background = '#dbeafe'; el.style.color = '#1d4ed8'; el.style.borderColor = '#93c5fd';
+  }
+}
+function openErpConfigModal() {
+  const info = state.erpSync;
+  const msg = document.getElementById('erp_cfg_msg');
+  if (msg) {
+    msg.textContent = info && info.configured
+      ? `✓ Apps Script đã cấu hình. ${info.lastResult || (info.lastError ? 'Lỗi: '+info.lastError : '')}`
+      : 'Chưa phát hiện Script Properties trên Apps Script.';
+  }
+  document.getElementById('erpConfigModal').classList.add('open');
+}
+async function syncErpUphNow() {
+  if (!isGsheetReady()) { openSheetConfigModal(); showToast('⚠ Hãy kết nối Google Sheets trước!'); return; }
+  const btn = document.getElementById('btnSyncErp');
+  if (btn) btn.disabled = true;
+  showToast('🔄 Đang kéo Model UPH từ next.erp về Google Sheets...');
+  try {
+    const res = await gsPost({ action: 'syncErpUph' });
+    await refreshFromSource(false);
+    const msg = document.getElementById('erp_cfg_msg');
+    if (msg) msg.textContent = `✅ ${res.summary}` + (res.changes?.length ? ' · ' + res.changes.join(', ') : '');
+    showToast(`✅ Đồng bộ next.erp: ${res.summary}`);
+  } catch (e) {
+    const msg = document.getElementById('erp_cfg_msg');
+    if (msg) msg.textContent = '⚠ ' + e.message;
+    showToast('⚠ ' + e.message);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 // ===== INIT =====

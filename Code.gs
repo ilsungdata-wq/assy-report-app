@@ -11,6 +11,16 @@
  *    - Thuc thi duoi quyen (Execute as): "Toi" (Me)
  *    - Ai co quyen truy cap (Who has access): "Bat ky ai" (Anyone)
  *    - Bam "Trien khai" -> Copy URL dang https://script.google.com/macros/s/.../exec
+ *
+ * TU DONG DONG BO UPH TU NEXT.ERP (DocType: Model UPH):
+ * 1. Trong Apps Script -> Project Settings (Banh rang) -> Script Properties -> Add:
+ *      ERPNEXT_URL        = https://<ten-mien-erp-cua-ban>
+ *      ERPNEXT_API_KEY    = <API Key tu User -> API Access tren next.erp>
+ *      ERPNEXT_API_SECRET = <API Secret tu User -> API Access tren next.erp>
+ *    (KHONG bao gio dan API Key/Secret vao ma nguon hoac GitHub!)
+ * 2. Chon ham "installErpSyncTrigger" tren thanh cong cu -> Bam Run (1 lan duy nhat)
+ *    de tu dong keo Model UPH moi 30 phut (chi cap nhat model co uph_100 > 0,
+ *    giu nguyen so le neu lam tron trung nhau).
  */
 
 const SPREADSHEET_ID = ''; // De trong '' khi dan truc tiep trong Google Sheet -> Apps Script
@@ -57,6 +67,22 @@ function normShift(s) {
   if (t.toUpperCase() === 'CA A') return 'Ca A';
   if (t.toUpperCase() === 'CA C') return 'Ca C';
   return t || 'Ca A';
+}
+
+function findUphRowIndex(vals, model) {
+  const k = String(model || '').trim().toLowerCase();
+  if (!k) return -1;
+  const toBlock = k.replace(/\s+b3$/i, ' block 3');
+  const toB3 = k.replace(/\s+block\s*3$/i, ' b3');
+  for (let i = 1; i < vals.length; i++) {
+    const cur = String(vals[i][0] || '').trim().toLowerCase();
+    if (cur === k) return i;
+  }
+  for (let i = 1; i < vals.length; i++) {
+    const cur = String(vals[i][0] || '').trim().toLowerCase();
+    if ((toBlock !== k && cur === toBlock) || (toB3 !== k && cur === toB3)) return i;
+  }
+  return -1;
 }
 
 function lookupUph(uphList, model) {
@@ -106,6 +132,142 @@ function readUphList(shU) {
     });
   }
   return uph;
+}
+
+function getErpSyncInfo() {
+  const props = PropertiesService.getScriptProperties();
+  const url = String(props.getProperty('ERPNEXT_URL') || '').trim();
+  const hasKey = !!(props.getProperty('ERPNEXT_API_KEY') && props.getProperty('ERPNEXT_API_SECRET'));
+  return {
+    configured: !!(url && hasKey),
+    url: url,
+    intervalMinutes: 30,
+    lastSync: props.getProperty('ERP_LAST_SYNC') || '',
+    lastResult: props.getProperty('ERP_LAST_RESULT') || '',
+    lastOk: props.getProperty('ERP_LAST_OK') === 'true' ? true : (props.getProperty('ERP_LAST_OK') === 'false' ? false : null),
+    lastError: props.getProperty('ERP_LAST_ERROR') || '',
+  };
+}
+
+/**
+ * Dong bo tu dong UPH tu ERPNext (DocType: Model UPH) -> sheet UPH_TARGET.
+ * Quy tac:
+ * - Chi lay ban ghi co uph_100 > 0
+ * - Neu da co model va Math.round(local) === Math.round(erp) -> giu nguyen so le cua Excel
+ * - Neu khac -> cap nhat UPH 100%, T/T chuan (s), UPH 60% theo next.erp
+ * - Neu chua co -> them dong moi vao UPH_TARGET
+ */
+function syncUphFromErp() {
+  const props = PropertiesService.getScriptProperties();
+  const baseUrl = String(props.getProperty('ERPNEXT_URL') || '').trim().replace(/\/+$/, '');
+  const apiKey = String(props.getProperty('ERPNEXT_API_KEY') || '').trim();
+  const apiSecret = String(props.getProperty('ERPNEXT_API_SECRET') || '').trim();
+
+  if (!baseUrl || !apiKey || !apiSecret) {
+    const msg = 'Chưa cấu hình ERPNEXT_URL / ERPNEXT_API_KEY / ERPNEXT_API_SECRET trong Script Properties';
+    props.setProperty('ERP_LAST_OK', 'false');
+    props.setProperty('ERP_LAST_ERROR', msg);
+    return { ok: false, error: msg };
+  }
+
+  const fields = encodeURIComponent(JSON.stringify(['model', 'uph_100', 'uph_target', 'uph_kpi', 'modified']));
+  const endpoint = `${baseUrl}/api/resource/Model%20UPH?fields=${fields}&limit_page_length=500`;
+  const nowStr = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm:ss');
+
+  try {
+    const resp = UrlFetchApp.fetch(endpoint, {
+      method: 'get',
+      headers: {
+        'Authorization': `token ${apiKey}:${apiSecret}`,
+        'Accept': 'application/json',
+      },
+      muteHttpExceptions: true,
+    });
+    const code = resp.getResponseCode();
+    if (code < 200 || code >= 300) {
+      const errMsg = `HTTP ${code} từ next.erp (kiểm tra API Key/Secret và quyền đọc Model UPH)`;
+      props.setProperties({ ERP_LAST_SYNC: nowStr, ERP_LAST_OK: 'false', ERP_LAST_ERROR: errMsg });
+      return { ok: false, error: errMsg };
+    }
+
+    const payload = JSON.parse(resp.getContentText() || '{}');
+    const erpRows = payload.data || [];
+    const ss = getSS();
+    const shU = ensureSheet(ss, SHEETS.UPH, ['Model','Code','Type','MP Total','T/T chuẩn (s)','UPH 100%','UPH 60%']);
+    const vals = shU.getDataRange().getValues();
+
+    let updated = 0, added = 0, kept = 0, skippedZero = 0;
+    const changes = [];
+    const toAppend = [];
+
+    for (const r of erpRows) {
+      const model = String(r.model || r.name || '').trim();
+      const erpVal = Number(r.uph_100) || 0;
+      if (!model || erpVal <= 0) {
+        skippedZero++;
+        continue;
+      }
+      const erpInt = Math.round(erpVal);
+      const idx = findUphRowIndex(vals, model);
+      if (idx >= 1) {
+        const curVal = Number(vals[idx][5]) || 0;
+        if (curVal > 0 && Math.round(curVal) === erpInt) {
+          kept++;
+          continue;
+        }
+        const tt = Math.round((3600 / erpVal) * 10000) / 10000;
+        const u60 = Math.round(erpVal * 60) / 100;
+        shU.getRange(idx + 1, 5, 1, 3).setValues([[tt, erpVal, u60]]);
+        vals[idx][4] = tt;
+        vals[idx][5] = erpVal;
+        vals[idx][6] = u60;
+        updated++;
+        changes.push(`${vals[idx][0]}: ${curVal ? Math.round(curVal * 100) / 100 : 0} → ${erpInt}`);
+      } else {
+        const tt = Math.round((3600 / erpVal) * 10000) / 10000;
+        const u60 = Math.round(erpVal * 60) / 100;
+        const row = [model, '', 'Smart', '', tt, erpVal, u60];
+        toAppend.push(row);
+        vals.push(row);
+        added++;
+        changes.push(`+ ${model}: ${erpInt}`);
+      }
+    }
+
+    if (toAppend.length) {
+      shU.getRange(shU.getLastRow() + 1, 1, toAppend.length, 7).setValues(toAppend);
+    }
+    if (updated > 0 || added > 0) {
+      bumpRev();
+    }
+
+    const summary = `+${added} mới, ${updated} cập nhật, ${kept} giữ nguyên, bỏ qua ${skippedZero} (=0)`;
+    props.setProperties({
+      ERP_LAST_SYNC: nowStr,
+      ERP_LAST_OK: 'true',
+      ERP_LAST_RESULT: summary,
+      ERP_LAST_ERROR: '',
+    });
+    return { ok: true, serverTime: nowStr, summary, added, updated, kept, skippedZero, changes };
+  } catch (err) {
+    const errMsg = String(err);
+    props.setProperties({ ERP_LAST_SYNC: nowStr, ERP_LAST_OK: 'false', ERP_LAST_ERROR: errMsg });
+    return { ok: false, error: errMsg };
+  }
+}
+
+/**
+ * Chay 1 lan trong Apps Script de cai dat trigger tu dong keo UPH moi 30 phut.
+ */
+function installErpSyncTrigger() {
+  const existing = ScriptApp.getProjectTriggers();
+  for (const t of existing) {
+    if (t.getHandlerFunction() === 'syncUphFromErp') {
+      ScriptApp.deleteTrigger(t);
+    }
+  }
+  ScriptApp.newTrigger('syncUphFromErp').timeBased().everyMinutes(30).create();
+  return 'Đã cài đặt tự động đồng bộ UPH từ next.erp mỗi 30 phút.';
 }
 
 function readAllData() {
@@ -163,7 +325,7 @@ function readAllData() {
   const props = PropertiesService.getScriptProperties();
   const rev = props.getProperty('DATA_REV') || '1';
   const serverTime = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm:ss');
-  return { lines, uph, assy, stAuto, rev, serverTime, pinRequired: !!ACCESS_PIN };
+  return { lines, uph, assy, stAuto, rev, serverTime, pinRequired: !!ACCESS_PIN, erpSync: getErpSyncInfo() };
 }
 
 function bumpRev() {
@@ -188,6 +350,9 @@ function doGet(e) {
       const rev = props.getProperty('DATA_REV') || '1';
       return jsonOut({ rev, serverTime: Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'HH:mm:ss') });
     }
+    if (action === 'erpStatus') {
+      return jsonOut(getErpSyncInfo());
+    }
     if (action === 'data') {
       return jsonOut(readAllData());
     }
@@ -206,6 +371,11 @@ function doPost(e) {
       return jsonOut({ error: 'Sai mã PIN! Vui lòng nhập đúng mã PIN.' });
     }
     const action = body.action;
+
+    if (action === 'syncErpUph') {
+      return jsonOut(syncUphFromErp());
+    }
+
     const ss = getSS();
     const shU = ensureSheet(ss, SHEETS.UPH, ['Model','Code','Type','MP Total','T/T chuẩn (s)','UPH 100%','UPH 60%']);
     const shL = ensureSheet(ss, SHEETS.LINES, ['Line','DefaultGroup']);
@@ -331,8 +501,8 @@ function doPost(e) {
       const oldModel = String(body.oldModel || model).trim().toLowerCase();
       let u100 = Number(body.uph100) || 0;
       let tt = Number(body.ttStd) || 0;
-      if (u100 <= 0 && tt > 0) u100 = Math.round((3600 / tt) * 100) / 100;
-      if (tt <= 0 && u100 > 0) tt = Math.round((3600 / u100) * 100) / 100;
+      if (u100 <= 0 && tt > 0) u100 = Math.round((3600 / tt) * 10000) / 10000;
+      if (tt <= 0 && u100 > 0) tt = Math.round((3600 / u100) * 10000) / 10000;
       if (!model || u100 <= 0) return jsonOut({ error: 'Thiếu Model hoặc UPH 100%' });
       const rowData = [model, body.code || '', body.type || 'Smart', body.mpTotal || '', tt || '', u100, Math.round(u100 * 60) / 100];
       const vals = shU.getDataRange().getValues();
