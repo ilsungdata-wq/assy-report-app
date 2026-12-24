@@ -407,6 +407,23 @@
   }
 
 /* ===== EXCEL-STYLE EDITABLE FORM IN CA (IST-PRO-012) ===== */
+.xl-sheet-tabs { display: inline-flex; align-items: stretch; gap: 3px; margin-bottom: -1px; position: relative; z-index: 3; padding-left: 8px; }
+  .xl-sheet-tab {
+    border: 1px solid #94a3b8; border-bottom: none; background: #e2e8f0; color: #334155;
+    padding: 5px 14px; font-size: 12px; font-weight: 700; cursor: pointer;
+    border-radius: 6px 6px 0 0; font-family: "Segoe UI", Arial, sans-serif;
+  }
+  .xl-sheet-tab.active {
+    background: #fff; color: #0b2e59; border-color: #0f172a; border-width: 1.5px 1.5px 0 1.5px;
+    padding-bottom: 6px;
+  }
+  .xl-erp-pill {
+    display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700;
+    padding: 3px 9px; border-radius: 999px; border: 1px solid #cbd5e1; background: #f8fafc; color: #475569;
+    cursor: pointer;
+  }
+  .xl-erp-pill.on { background: #dcfce7; color: #166534; border-color: #86efac; }
+  .xl-erp-pill.off { background: #ffedd5; color: #9a3412; border-color: #fdba74; }
   .xl-form-wrap {
     background: #fff; border: 1.5px solid #0f172a; padding: 10px 12px;
     font-family: "Times New Roman", "Segoe UI", Arial, serif; color: #000;
@@ -856,7 +873,8 @@
           <div class="erp-action-bar no-print" style="margin-bottom:8px">
             <div class="erp-action-left">
               <button class="btn btn-sm" onclick="copyLeaderPrevShift()">📋 Lấy DS Leader ca trước</button>
-              <button class="btn btn-green-soft btn-sm" id="btnLdSyncErp" onclick="syncErpLeaderShift()" title="Tự lấy dữ liệu chạy line, HS% và OQC% trực tiếp từ hệ thống next.erp (Actual Production + OQC Session Summary)">🔄 Lấy chạy line next.erp</button>
+              <button class="btn btn-green-soft btn-sm" id="btnLdSyncErp" onclick="syncErpLeaderShift(false)" title="Kéo ca đang chọn từ next.erp (Actual Production + OQC Session Summary)">🔄 Lấy ca này ERP</button>
+              <button class="btn btn-green-soft btn-sm" id="btnLdSyncErpAll" onclick="syncErpLeaderShift(true)" title="Kéo cả Ca A + Ca C của ngày đang chọn từ next.erp">🔄 Lấy Ca A+C ERP</button>
               <button class="btn btn-sm" onclick="autoFillLeaderHsFromAssy()" title="Tự lấy ST% từ dữ liệu ASSY theo đúng (Ngày, Ca, Line)">⚡ Tự lấy HS% từ ASSY</button>
               <button class="btn btn-sm" onclick="openLeaderPasteModal()">📥 Dán từ Excel</button>
             </div>
@@ -868,6 +886,13 @@
             </div>
           </div>
 
+          <div style="display:flex;justify-content:space-between;align-items:end;gap:8px;flex-wrap:wrap" class="no-print">
+            <div class="xl-sheet-tabs">
+              <button type="button" class="xl-sheet-tab active" id="xlShTab_A" onclick="switchLeaderFormShift('Ca A')">Form IN Ca A</button>
+              <button type="button" class="xl-sheet-tab" id="xlShTab_C" onclick="switchLeaderFormShift('Ca C')">Form IN Ca C</button>
+            </div>
+            <button type="button" class="xl-erp-pill off" id="ldErpBadge" onclick="openErpConfigModal()" title="Bấm để xem trạng thái hoặc cấu hình tự động kéo dữ liệu mỗi 30 phút từ next.erp" style="margin-bottom:4px">ERP auto: Chưa cấu hình</button>
+          </div>
           <div class="xl-form-wrap">
             <div class="xl-title-bar">
               <img id="ldFormLogo" alt="IL-SUNG TECH" onerror="this.style.display='none'">
@@ -2874,6 +2899,7 @@ function downloadZaloPng() {
 
 // ===== NEXT.ERP MODEL UPH AUTO-SYNC (VIA APPS SCRIPT) =====
 function updateErpSyncBadge() {
+  if (typeof updateLeaderErpBadge === 'function') updateLeaderErpBadge();
   const el = document.getElementById('erpSyncBadge');
   if (!el) return;
   const info = state.erpSync;
@@ -3249,6 +3275,9 @@ function loadLeaderShiftIntoGrid() {
   const sh = document.getElementById('ldInpShift')?.value || 'Ca A';
   ldLoadedDate = dt;
   ldLoadedShift = sh;
+  document.getElementById('xlShTab_A')?.classList.toggle('active', sh === 'Ca A');
+  document.getElementById('xlShTab_C')?.classList.toggle('active', sh === 'Ca C');
+  if (typeof updateLeaderErpBadge === 'function') updateLeaderErpBadge();
   ldGridRows = leaderState.leaderKpi
     .filter(r => r.date === dt && normShift(r.shift) === sh)
     .map(r => ({ date: dt, shift: sh, leader: r.leader, line: r.line, b3: r.b3, nor: r.nor, hs: r.hs !== null ? +(r.hs*100).toFixed(2) : '', oqc: r.oqc !== null ? +(r.oqc*100).toFixed(2) : '' }));
@@ -3267,16 +3296,38 @@ function copyLeaderPrevShift() {
   renderLeaderGrid();
   showToast(`📋 Đã lấy ${ldGridRows.length} dòng Leader từ ${fmtDateVN(lastD)} (${sh})!`);
 }
-async function syncErpLeaderShift() {
+function switchLeaderFormShift(sh) {
+  const sEl = document.getElementById('ldInpShift');
+  if (!sEl || sEl.value === sh) return;
+  sEl.value = sh;
+  onLeaderInputFilterChange();
+}
+function updateLeaderErpBadge() {
+  const el = document.getElementById('ldErpBadge');
+  if (!el) return;
+  const info = (typeof window !== 'undefined' && window.__erpStatus) || (typeof state !== 'undefined' && state.erpSync) || null;
+  if (info && info.configured) {
+    el.className = 'xl-erp-pill on';
+    el.textContent = `● ERP auto: BẬT (${info.intervalMinutes || 30}p)`;
+    el.title = (info.lastLeaderResult ? 'Leader: ' + info.lastLeaderResult + ' | ' : '') + (info.lastResult || 'Tự kéo Ca A + Ca C đã kết thúc mỗi 30 phút');
+  } else {
+    el.className = 'xl-erp-pill off';
+    el.textContent = '⚠ ERP auto: Bấm để bật';
+    el.title = 'Cấu hình ERPNEXT_URL, ERPNEXT_API_KEY, ERPNEXT_API_SECRET trong Apps Script để tự kéo mỗi 30 phút';
+  }
+}
+
+async function syncErpLeaderShift(bothShifts=false) {
   const dt = document.getElementById('ldInpDate').value;
-  const sh = document.getElementById('ldInpShift').value;
+  const sh = bothShifts ? '' : document.getElementById('ldInpShift').value;
   if (!dt) { showToast('⚠ Vui lòng chọn ngày!'); return; }
-  const exCnt = leaderState.leaderKpi.filter(r => r.date === dt && normShift(r.shift) === sh).length;
-  if (exCnt > 0 && !confirm(`Ca ${sh} ngày ${fmtDateVN(dt)} đang có ${exCnt} dòng (có thể đã chỉnh tay Leader / HS% / OQC%).\nBạn có chắc muốn ghi đè bằng dữ liệu mới từ next.erp?`)) return;
+  const lbl = bothShifts ? 'Ca A + Ca C' : sh;
+  const exCnt = leaderState.leaderKpi.filter(r => r.date === dt && (!sh || normShift(r.shift) === sh)).length;
+  if (exCnt > 0 && !confirm(`${lbl} ngày ${fmtDateVN(dt)} đang có ${exCnt} dòng (có thể đã chỉnh tay Leader / HS% / OQC%).\nBạn có chắc muốn ghi đè bằng dữ liệu mới từ next.erp?`)) return;
   if (!isGsheetReady()) { openSheetConfigModal(); showToast('⚠ Hãy kết nối Google Sheets trước!'); return; }
-  const btn = document.getElementById('btnLdSyncErp');
+  const btn = document.getElementById(bothShifts ? 'btnLdSyncErpAll' : 'btnLdSyncErp');
   if (btn) btn.disabled = true;
-  showToast(`🔄 Đang lấy dữ liệu chạy line (${fmtDateVN(dt)} · ${sh}) từ next.erp...`);
+  showToast(`🔄 Đang lấy dữ liệu chạy line (${fmtDateVN(dt)} · ${lbl}) từ next.erp...`);
   try {
     const res = await gsPost({ action: 'syncErpLeader', dateFrom: dt, dateTo: dt, shift: sh, save: true });
     ldDirty = false;

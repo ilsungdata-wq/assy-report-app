@@ -648,15 +648,25 @@ function fetchErpAssyPreview(dateVal, shiftVal) {
   }
 }
 
-function syncYesterdayLeaderFromErp() {
-  const y = new Date(Date.now() - 86400000);
+function syncCompletedLeaderShiftsFromErp() {
+  const now = new Date();
+  const y = new Date(now.getTime() - 86400000);
   const yStr = Utilities.formatDate(y, 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd');
-  return syncLeaderRunsFromErp(yStr, yStr, { save: true, onlyMissing: true });
+  const todayStr = Utilities.formatDate(now, 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd');
+  const vnHour = parseInt(Utilities.formatDate(now, 'Asia/Ho_Chi_Minh', 'HH'), 10);
+  // Luon keo ca 2 ca (Ca A & Ca C) cua ngay hom qua (chi bu ca chua co, khong ghi de chinh tay)
+  const rYesterday = syncLeaderRunsFromErp(yStr, yStr, { shift: '', save: true, onlyMissing: true });
+  // Sau 20:00 gio VN -> Ca A hom nay da ket thuc, tu dong keo them Ca A hom nay
+  let rTodayA = null;
+  if (vnHour >= 20) {
+    rTodayA = syncLeaderRunsFromErp(todayStr, todayStr, { shift: 'Ca A', save: true, onlyMissing: true });
+  }
+  return { yesterday: rYesterday, todayCaA: rTodayA };
 }
 
 function syncAllFromErpAuto() {
   const u = syncUphFromErp();
-  const l = syncYesterdayLeaderFromErp();
+  const l = syncCompletedLeaderShiftsFromErp();
   return { uph: u, leader: l };
 }
 
@@ -671,7 +681,7 @@ function installErpSyncTrigger() {
     }
   }
   ScriptApp.newTrigger('syncAllFromErpAuto').timeBased().everyMinutes(30).create();
-  return 'Đã cài đặt tự động đồng bộ UPH & dữ liệu chạy line Leader (ngày hôm qua) từ next.erp mỗi 30 phút.';
+  return 'Đã cài đặt tự động đồng bộ UPH & dữ liệu chạy line Leader (Ca A + Ca C đã kết thúc) từ next.erp mỗi 30 phút.';
 }
 
 function readAllData() {
