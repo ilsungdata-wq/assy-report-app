@@ -554,7 +554,7 @@
           <div class="grid-scroll">
             <table class="erp-grid">
               <thead id="inpGridHead"></thead>
-              <tbody id="inpGridBody"></tbody>
+              <tbody id="inpGridBody" onkeydown="handleGridKeyDown(event)"></tbody>
             </table>
           </div>
           <div class="grid-foot">
@@ -1300,14 +1300,65 @@ function toggleEditMode() {
   renderInputGrid();
 }
 
-function addGridRow() {
+// Excel-like Enter / Shift+Enter vertical navigation inside the input grid
+function handleGridKeyDown(e) {
+  if (e.key !== 'Enter' || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+  const el = e.target;
+  if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'SELECT')) return;
+  const tr = el.closest('tr[data-idx]');
+  const td = el.closest('td');
+  const tbody = document.getElementById('inpGridBody');
+  if (!tr || !td || !tbody) return;
+
+  e.preventDefault();
+  const colIdx = Array.prototype.indexOf.call(tr.children, td);
+  const rows = Array.prototype.slice.call(tbody.querySelectorAll('tr[data-idx]'));
+  const curIdx = rows.indexOf(tr);
+  if (curIdx < 0) return;
+
+  const focusCell = (targetTr) => {
+    if (!targetTr) return;
+    const cell = targetTr.children[colIdx];
+    const nextEl = cell ? cell.querySelector('input:not([disabled]), select:not([disabled])') : null;
+    if (nextEl) {
+      nextEl.focus();
+      if (nextEl.tagName === 'INPUT' && typeof nextEl.select === 'function') { try { nextEl.select(); } catch (_) {} }
+    }
+  };
+
+  if (e.shiftKey) {
+    if (curIdx > 0) focusCell(rows[curIdx - 1]);
+    return;
+  }
+  if (curIdx < rows.length - 1) {
+    focusCell(rows[curIdx + 1]);
+    return;
+  }
+  // On the last row: automatically append a new row and focus the same column
+  if (editMode) {
+    addGridRow(colIdx);
+  }
+}
+
+function addGridRow(focusColIdx=null) {
   const mode = document.getElementById('inpMode').value;
   const defaultWt = document.getElementById('inpShift').value === 'Ca A' ? 9.67 : 8.17;
   gridRows.push({ id: null, wt: defaultWt, line: '', model: '', prod: '', group: mode==='st'?'ASSY':'', isNew: true });
   dirty = true;
   renderInputGrid();
   const body = document.getElementById('inpGridBody');
-  if (body.lastElementChild) body.lastElementChild.querySelector('input')?.focus();
+  const lastTr = body.lastElementChild;
+  if (lastTr) {
+    let targetEl = null;
+    if (Number.isInteger(focusColIdx) && lastTr.children[focusColIdx]) {
+      targetEl = lastTr.children[focusColIdx].querySelector('input:not([disabled]), select:not([disabled])');
+    }
+    if (!targetEl) targetEl = lastTr.querySelector('input:not([disabled])');
+    if (targetEl) {
+      targetEl.focus();
+      if (targetEl.tagName === 'INPUT' && typeof targetEl.select === 'function') { try { targetEl.select(); } catch (_) {} }
+    }
+  }
 }
 
 function copyFromPrevShift() {
@@ -1462,7 +1513,7 @@ function updateInputSummary() {
     : '';
   document.getElementById('inpGridStatus').textContent = dirty
     ? `● Có thay đổi chưa lưu (${gridRows.length} dòng) — bấm "Lưu dữ liệu" để cập nhật ngay!`
-    : `Đang hiển thị ${gridRows.length} dòng đã lưu · Không nhập theo giờ (chỉ tổng ca).`;
+    : `Đang hiển thị ${gridRows.length} dòng đã lưu · Bấm Enter để xuống dòng (Shift+Enter lên dòng).`;
 }
 
 function renderInputGrid() {
