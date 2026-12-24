@@ -31,7 +31,101 @@ const SHEETS = {
   ST: 'ST_AUTO_History',
   UPH: 'UPH_TARGET',
   LINES: 'LINES',
+  LEADERS: 'LEADERS',
+  LEADER_KPI: 'LEADER_KPI',
 };
+
+const LEADER_NAME_MAP = {};
+function canonLeaderName(nm) {
+  const t = String(nm || '').trim().replace(/\s+/g, ' ');
+  return LEADER_NAME_MAP[t.toLowerCase()] || t;
+}
+function canonLineName(ln) {
+  const t = String(ln || '').trim().replace(/\s+/g, ' ');
+  const m = t.match(/^line\s*0*(\d+)([a-zA-Z]*)$/i);
+  if (!m) return t;
+  const num = m[1].length === 1 ? '0' + m[1] : m[1];
+  return 'Line ' + num + m[2].toUpperCase();
+}
+function calcLeaderKpiRaw(hs, oqc) {
+  if (hs === null || hs === '' || isNaN(hs) || oqc === null || oqc === '' || isNaN(oqc)) return 0;
+  const h = Number(hs), q = Number(oqc);
+  if (h > 0.63 && q < 0.05) return 1.2;
+  if (h >= 0.55 && q <= 0.06) return 1.0;
+  if (h >= 0.50 && q <= 0.09) return 0.8;
+  return 0;
+}
+function buildLeaderKpiSheetRows(rows, idMap) {
+  // Group by (date, shift, leader) to enforce the 2-line Block 3 rule
+  const grp = {};
+  for (const r of rows) {
+    const k = `${r.date}|${r.shift}|${r.leader.toLowerCase()}`;
+    if (!grp[k]) grp[k] = { b3: 0, nor: 0 };
+    grp[k].b3 += Number(r.b3) || 0;
+    grp[k].nor += Number(r.nor) || 0;
+  }
+  return rows.map(r => {
+    const g = grp[`${r.date}|${r.shift}|${r.leader.toLowerCase()}`];
+    const singleB3 = (g.b3 > 0 && g.b3 < 2 && g.nor === 0);
+    const hasHs = (r.hs !== null && r.hs !== '' && !isNaN(r.hs));
+    const hasOqc = (r.oqc !== null && r.oqc !== '' && !isNaN(r.oqc));
+    const hsVal = hasHs ? Number(r.hs) : '';
+    const oqcVal = hasOqc ? Number(r.oqc) : '';
+    const resHs = (hasHs && Number(r.hs) >= 0.50) ? 'Pass' : 'Fail';
+    const resCl = (hasOqc && Number(r.oqc) <= 0.09 && resHs === 'Pass') ? 'Pass' : 'Fail';
+    const rawKpi = calcLeaderKpiRaw(hsVal, oqcVal);
+    const effKpi = singleB3 ? 0 : rawKpi;
+    const pts = Math.round(((Number(r.b3) || 0) * 1.0 + (Number(r.nor) || 0) * 1.5) * 100) / 100;
+    const allow = (singleB3 || effKpi === 0 || resHs === 'Fail' || resCl === 'Fail') ? 0 : Math.round(pts * 50000 * effKpi);
+    const wk = 'W' + excelWeekNum(r.date);
+    const mo = 'M' + parseInt(r.date.split('-')[1], 10);
+    const yr = parseInt(r.date.split('-')[0], 10);
+    const empId = idMap[r.leader.toLowerCase()] || '';
+    return [r.date, r.shift, r.leader, r.line, Number(r.b3) || 0, Number(r.nor) || 0, hsVal, oqcVal, effKpi, pts, resHs, resCl, allow, wk, mo, yr, empId];
+  });
+}
+function readLeaderMaster(shLD) {
+  const vals = shLD.getDataRange().getValues();
+  const leaders = [];
+  const idMap = {};
+  for (let i = 1; i < vals.length; i++) {
+    const nm = canonLeaderName(vals[i][0]);
+    const empId = String(vals[i][1] || '').trim();
+    if (!nm) continue;
+    leaders.push({ name: nm, empId });
+    idMap[nm.toLowerCase()] = empId;
+  }
+  return { leaders, idMap };
+}
+function readLeaderData() {
+  const ss = getSS();
+  const shLD = ensureSheet(ss, SHEETS.LEADERS, ['Name', 'ID']);
+  const shLK = ensureSheet(ss, SHEETS.LEADER_KPI, ['Date','Shift','Leader','Line','Block3','Normal','HS','OQC','KPI','Points','ResHS','ResCL','Allowance','Week','Month','Year','EmpID']);
+  const { leaders } = readLeaderMaster(shLD);
+  const vals = shLK.getDataRange().getValues();
+  const leaderKpi = [];
+  for (let i = 1; i < vals.length; i++) {
+    const r = vals[i];
+    const dt = fmtDateISO(r[0]);
+    const ld = canonLeaderName(r[2]);
+    if (!dt || !ld) continue;
+    leaderKpi.push({
+      id: i + 1,
+      date: dt,
+      shift: normShift(r[1]),
+      leader: ld,
+      line: canonLineName(r[3]),
+      b3: Number(r[4]) || 0,
+      nor: Number(r[5]) || 0,
+      hs: r[6] === '' || r[6] === null ? null : Number(r[6]),
+      oqc: r[7] === '' || r[7] === null ? null : Number(r[7]),
+    });
+  }
+  const props = PropertiesService.getScriptProperties();
+  const rev = props.getProperty('DATA_REV') || '1';
+  const serverTime = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm:ss');
+  return { leaders, leaderKpi, rev, serverTime };
+}
 
 function getSS() {
   return SPREADSHEET_ID ? SpreadsheetApp.openById(SPREADSHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
@@ -353,6 +447,9 @@ function doGet(e) {
     if (action === 'erpStatus') {
       return jsonOut(getErpSyncInfo());
     }
+    if (action === 'leader') {
+      return jsonOut(readLeaderData());
+    }
     if (action === 'data') {
       return jsonOut(readAllData());
     }
@@ -374,6 +471,94 @@ function doPost(e) {
 
     if (action === 'syncErpUph') {
       return jsonOut(syncUphFromErp());
+    }
+
+    if (action === 'saveLeaderShift' || action === 'bulkLeader' || action === 'saveLeaderMaster' || action === 'deleteLeaderMaster') {
+      const ssL = getSS();
+      const shLD = ensureSheet(ssL, SHEETS.LEADERS, ['Name', 'ID']);
+      const shLK = ensureSheet(ssL, SHEETS.LEADER_KPI, ['Date','Shift','Leader','Line','Block3','Normal','HS','OQC','KPI','Points','ResHS','ResCL','Allowance','Week','Month','Year','EmpID']);
+      const { idMap } = readLeaderMaster(shLD);
+
+      if (action === 'saveLeaderMaster') {
+        const nm = canonLeaderName(body.name);
+        const oldNm = canonLeaderName(body.oldName || nm).toLowerCase();
+        const empId = String(body.empId || '').trim();
+        if (!nm) return jsonOut({ error: 'Thiếu tên Leader' });
+        const vals = shLD.getDataRange().getValues();
+        for (let i = 1; i < vals.length; i++) {
+          const cur = canonLeaderName(vals[i][0]).toLowerCase();
+          if (cur === oldNm || cur === nm.toLowerCase()) {
+            shLD.getRange(i + 1, 1, 1, 2).setValues([[nm, empId]]);
+            bumpRev();
+            return jsonOut({ ok: true });
+          }
+        }
+        shLD.appendRow([nm, empId]);
+        bumpRev();
+        return jsonOut({ ok: true });
+      }
+
+      if (action === 'deleteLeaderMaster') {
+        const nm = canonLeaderName(body.name).toLowerCase();
+        const vals = shLD.getDataRange().getValues();
+        for (let i = vals.length - 1; i >= 1; i--) {
+          if (canonLeaderName(vals[i][0]).toLowerCase() === nm) shLD.deleteRow(i + 1);
+        }
+        bumpRev();
+        return jsonOut({ ok: true });
+      }
+
+      if (action === 'saveLeaderShift') {
+        const dateVal = fmtDateISO(body.date);
+        const shiftVal = normShift(body.shift);
+        const inRows = (body.rows || []).map(r => ({
+          date: dateVal,
+          shift: shiftVal,
+          leader: canonLeaderName(r.leader),
+          line: canonLineName(r.line),
+          b3: Number(r.b3) || 0,
+          nor: Number(r.nor) || 0,
+          hs: r.hs === '' || r.hs === null || r.hs === undefined ? null : Number(r.hs),
+          oqc: r.oqc === '' || r.oqc === null || r.oqc === undefined ? null : Number(r.oqc),
+        })).filter(r => r.leader && r.line);
+        if (!dateVal) return jsonOut({ error: 'Thiếu ngày' });
+        const allVals = shLK.getDataRange().getValues();
+        const keep = [allVals[0]];
+        for (let i = 1; i < allVals.length; i++) {
+          const d = fmtDateISO(allVals[i][0]);
+          const s = normShift(allVals[i][1]);
+          if (!(d === dateVal && s === shiftVal)) keep.push(allVals[i]);
+        }
+        const computed = buildLeaderKpiSheetRows(inRows, idMap);
+        for (const cr of computed) keep.push(cr);
+        shLK.clearContents();
+        if (keep.length > shLK.getMaxRows()) shLK.insertRowsAfter(shLK.getMaxRows(), keep.length - shLK.getMaxRows() + 50);
+        shLK.getRange(1, 1, keep.length, keep[0].length).setValues(keep);
+        bumpRev();
+        return jsonOut({ ok: true, saved: computed.length });
+      }
+
+      if (action === 'bulkLeader') {
+        const inRows = (body.rows || []).map(r => ({
+          date: fmtDateISO(r.date),
+          shift: normShift(r.shift),
+          leader: canonLeaderName(r.leader),
+          line: canonLineName(r.line),
+          b3: Number(r.b3) || 0,
+          nor: Number(r.nor) || 0,
+          hs: r.hs === '' || r.hs === null || r.hs === undefined ? null : Number(r.hs),
+          oqc: r.oqc === '' || r.oqc === null || r.oqc === undefined ? null : Number(r.oqc),
+        })).filter(r => r.date && r.leader && r.line);
+        if (inRows.length) {
+          const computed = buildLeaderKpiSheetRows(inRows, idMap);
+          const startR = shLK.getLastRow() + 1;
+          if (startR + computed.length > shLK.getMaxRows()) shLK.insertRowsAfter(shLK.getMaxRows(), startR + computed.length - shLK.getMaxRows() + 50);
+          shLK.getRange(startR, 1, computed.length, 17).setValues(computed);
+          bumpRev();
+          return jsonOut({ ok: true, added: computed.length });
+        }
+        return jsonOut({ ok: true, added: 0 });
+      }
     }
 
     const ss = getSS();
