@@ -938,6 +938,56 @@ function fmtGap(v) { return (v===null||v===undefined||!Number.isFinite(v)) ? '' 
 function uphClass(v) { return (v===null||!Number.isFinite(v)) ? '' : (v>=240 ? 'uph-high' : 'uph-low'); }
 function stClass(v) { return (v===null||!Number.isFinite(v)) ? '' : (v>0.6 ? 'st-green' : (v>=0.5 ? 'st-orange' : 'st-red')); }
 function isBlock3(m) { return /block\s*3|\bb3\b/i.test(String(m||'')); }
+function canonLine(ln) {
+  const t = String(ln || '').trim().replace(/\s+/g, ' ');
+  const m = t.match(/^line\s*0*(\d+)([a-zA-Z]*)$/i);
+  if (!m) return t;
+  const num = m[1].length === 1 ? '0' + m[1] : m[1];
+  return 'Line ' + num + m[2].toUpperCase();
+}
+function canonModelKey(md) {
+  return String(md || '').trim().replace(/\s+/g, ' ').replace(/\s+b3$/i, ' Block 3').toLowerCase();
+}
+function shortModelLbl(md) {
+  return String(md || '').trim().replace(/\s+/g, ' ').replace(/\s+block\s*3$/i, ' B3');
+}
+function sortCmpItems(arr) {
+  const rankModel = m => {
+    const k = canonModelKey(m);
+    if (k === 's958') return '01_s958';
+    if (k === 's958 block 3') return '02_s958b3';
+    if (k === 's956') return '03_s956';
+    return '10_' + k;
+  };
+  return arr.sort((a, b) =>
+    rankModel(a.model).localeCompare(rankModel(b.model)) ||
+    a.line.localeCompare(b.line, 'en', { numeric: true }) ||
+    ((a.group === 'ASSY' ? 0 : 1) - (b.group === 'ASSY' ? 0 : 1))
+  );
+}
+function groupCompareRows(rows) {
+  const map = new Map();
+  for (const r of rows) {
+    const g = String(r.group || '').toUpperCase();
+    if (!g) continue;
+    const u = lookupUPH(r.model);
+    const wt = +r.wt || 0;
+    const prod = +r.prod || 0;
+    if (!(wt > 0 && u)) continue;
+    const line = canonLine(r.line);
+    const model = shortModelLbl(r.model);
+    const k = `${canonModelKey(r.model)}|||${line.toLowerCase()}|||${g}`;
+    if (!map.has(k)) map.set(k, { model, line, group: g, wt: 0, prod: 0, std: 0 });
+    const o = map.get(k);
+    o.wt += wt; o.prod += prod; o.std += wt * u;
+  }
+  const items = Array.from(map.values()).map(o => ({
+    ...o,
+    uph: o.wt > 0 ? o.prod / o.wt : 0,
+    st: o.std > 0 ? o.prod / o.std : null,
+  }));
+  return sortCmpItems(items);
+}
 function nextId(arr) { return arr.reduce((m,r)=>Math.max(m,Number(r.id)||0),0) + 1; }
 function parseInputDate(raw) {
   const s = String(raw||'').trim();
@@ -1173,23 +1223,19 @@ function openInputMode(m) {
 // ===== DUPLICATES & AGGREGATION =====
 function getStDuplicateSet() {
   const c = {};
-  for (const r of state.stAuto) {
-    const k = `${r.date}|${normShift(r.shift)}|${r.line.trim().toLowerCase()}|${r.model.trim().toLowerCase()}|${(r.group||'').toUpperCase()}`;
-    c[k] = (c[k]||0) + 1;
-  }
+  const keyOf = r => `${r.date}|${normShift(r.shift)}|${canonLine(r.line).toLowerCase()}|${canonModelKey(r.model)}|${(r.group||'').toUpperCase()}`;
+  for (const r of state.stAuto) { const k = keyOf(r); c[k] = (c[k]||0) + 1; }
   const s = new Set();
-  for (const r of state.stAuto) {
-    const k = `${r.date}|${normShift(r.shift)}|${r.line.trim().toLowerCase()}|${r.model.trim().toLowerCase()}|${(r.group||'').toUpperCase()}`;
-    if (c[k] > 1) s.add(r.id);
-  }
+  for (const r of state.stAuto) { if (c[keyOf(r)] > 1) s.add(r.id); }
   return s;
 }
 
 function groupAssyRows(rows) {
   const map = new Map();
   for (const r of rows) {
-    const k = `${r.model.trim()}|||${r.line.trim()}`;
-    if (!map.has(k)) map.set(k, { model:r.model.trim(), line:r.line.trim(), wt:0, prod:0 });
+    const cl = canonLine(r.line);
+    const k = `${canonModelKey(r.model)}|||${cl.toLowerCase()}`;
+    if (!map.has(k)) map.set(k, { model:r.model.trim(), line:cl, wt:0, prod:0 });
     const g = map.get(k); g.wt += +r.wt || 0; g.prod += +r.prod || 0;
   }
   const items = Array.from(map.values()).map(g => {
@@ -1197,7 +1243,7 @@ function groupAssyRows(rows) {
     const uphAvg = g.wt > 0 ? g.prod / g.wt : null;
     const st = (uphAvg !== null && uph100) ? uphAvg / uph100 : null;
     return { ...g, uph100, uphAvg, st, isB3: isBlock3(g.model) };
-  });
+  }).sort((a,b) => canonModelKey(a.model).localeCompare(canonModelKey(b.model)) || a.line.localeCompare(b.line, 'en', { numeric: true }));
   const totalWt = items.reduce((s,x)=>s+x.wt,0);
   const totalProd = items.reduce((s,x)=>s+x.prod,0);
   const totalUph = totalWt>0 ? totalProd/totalWt : null;
@@ -1213,7 +1259,7 @@ function refreshReportsAndMeta(keepDates=true) {
   ensureLines(state);
   const models = [...new Set(state.uph.map(u=>u.model))].sort();
   document.getElementById('dlModels').innerHTML = models.map(m=>`<option value="${esc(m)}">`).join('');
-  const lines = [...new Set([...state.lines.map(l=>l.name), ...state.assy.map(r=>r.line), ...state.stAuto.map(r=>r.line)])].sort();
+  const lines = [...new Set([...state.lines.map(l=>canonLine(l.name)), ...state.assy.map(r=>canonLine(r.line)), ...state.stAuto.map(r=>canonLine(r.line))].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
   document.getElementById('dlLines').innerHTML = lines.map(l=>`<option value="${esc(l)}">`).join('');
 
   const dupCount = getStDuplicateSet().size;
@@ -1424,14 +1470,12 @@ function computeRowDupFlags() {
   const mode = document.getElementById('inpMode').value;
   if (mode !== 'st') return gridRows.map(()=>false);
   const counts = {};
+  const keyOf = r => `${canonLine(r.line).toLowerCase()}|${canonModelKey(r.model)}|${(r.group||'').toUpperCase()}`;
   gridRows.forEach(r => {
-    const k = `${(r.line||'').trim().toLowerCase()}|${(r.model||'').trim().toLowerCase()}|${(r.group||'').toUpperCase()}`;
+    const k = keyOf(r);
     if (r.line && r.model && r.group) counts[k] = (counts[k]||0)+1;
   });
-  return gridRows.map(r => {
-    const k = `${(r.line||'').trim().toLowerCase()}|${(r.model||'').trim().toLowerCase()}|${(r.group||'').toUpperCase()}`;
-    return (counts[k]||0) > 1;
-  });
+  return gridRows.map(r => (counts[keyOf(r)]||0) > 1);
 }
 
 function updateGridRowCalcs(idx) {
@@ -1898,23 +1942,12 @@ function renderCompareReport() {
     ? `<div class="alert-bar no-print"><span>⚠ Có <b>${dupIds.size} dòng nghi trùng</b> (cùng Ngày/Ca/Line/Model/Nhóm) trong <b>data ST AUTO</b>.</span><button class="btn btn-sm" onclick="openInputMode('st')">Kiểm tra &amp; Sửa ngay</button></div>` : '';
 
 
-  const allVisRows = periods.flatMap(p => p.rows);
-  const getKeys = sh => {
-    const seen = new Set(), out = [];
-    // Order starting from current month/period rows first so pairing stays consistent
-    const ordered = [...pMC.rows, ...allVisRows];
-    for (const r of ordered) {
-      if (sh && normShift(r.shift) !== sh) continue;
-      const g = (r.group||'').toUpperCase(); if (!g) continue;
-      const k = `${r.model.trim()}|||${r.line.trim()}|||${g}`;
-      if (!seen.has(k)) { seen.add(k); out.push({ model:r.model.trim(), line:r.line.trim(), group:g }); }
-    }
-    return out;
-  };
+  const getKeys = sh => groupCompareRows(periods.flatMap(p => sh ? p.rows.filter(r => normShift(r.shift) === sh) : p.rows));
   const calcP = (rows, k) => {
+    const kl = canonLine(k.line).toLowerCase(), km = canonModelKey(k.model);
     let wt=0, prod=0, std=0;
     for (const r of rows) {
-      if (r.model.trim()!==k.model || r.line.trim()!==k.line || (r.group||'').toUpperCase()!==k.group) continue;
+      if (canonModelKey(r.model)!==km || canonLine(r.line).toLowerCase()!==kl || (r.group||'').toUpperCase()!==k.group) continue;
       const u=lookupUPH(r.model); if(r.wt>0 && u){wt+=+r.wt; prod+=+r.prod; std+=+r.wt*u;}
     }
     return (wt>0 && std>0) ? {wt, prod, uph:prod/wt, st:prod/std} : null;
@@ -1954,24 +1987,22 @@ function renderCompareReport() {
 
   const sepClsOf = p => p.isGroupStart ? 'grp-sep' : 'sub-sep';
   const renderSec = (lbl, cls, sh) => {
-    const keys = getKeys(sh);
-    const nR = Math.max(keys.length,1);
+    const perItems = periods.map(p => groupCompareRows(sh ? p.rows.filter(r => normShift(r.shift) === sh) : p.rows));
+    const nR = Math.max(...perItems.map(arr => arr.length), 1);
     let h='';
     for(let i=0;i<nR;i++){
-      const k=keys[i];
       h+=`<tr class="${i===0?'sec-top':''}">`;
       if(i===0) h+=`<td rowspan="${nR+3}" class="${cls}">${lbl}</td>`;
-      periods.forEach(p=>{
-        const pr=sh?p.rows.filter(r=>normShift(r.shift)===sh):p.rows;
-        const v=k?calcP(pr,k):null;
-        const sc=sepClsOf(p);
+      perItems.forEach((arr, pi)=>{
+        const v=arr[i];
+        const sc=sepClsOf(periods[pi]);
         if(!v) h+=`<td class="${sc}"></td><td></td><td></td><td></td><td></td><td></td>`;
-        else h+=`<td class="${sc}" style="font-weight:700">${esc(k.model)}</td><td>${esc(k.line)} ${k.group}</td><td class="num">${fmtNum(v.wt,2)}</td><td class="num">${fmtNum(v.prod)}</td><td class="num">${fmtNum(v.uph)}</td><td class="${stClass(v.st)}">${fmtPct(v.st)}</td>`;
+        else h+=`<td class="${sc}" style="font-weight:700">${esc(v.model)}</td><td>${esc(v.line)} ${v.group}</td><td class="num">${fmtNum(v.wt,2)}</td><td class="num">${fmtNum(v.prod)}</td><td class="num">${fmtNum(v.uph)}</td><td class="${stClass(v.st)}">${fmtPct(v.st)}</td>`;
       });
       h+='</tr>';
     }
-    ['ASSY','AUTO'].forEach(g=>{
-      h+='<tr class="sum-row">';
+    ['ASSY','AUTO'].forEach((g, gi)=>{
+      h+=`<tr class="sum-row"${gi===0?' style="border-top:1.5px solid #334155"':''}>`;
       periods.forEach(p=>{ const pr=sh?p.rows.filter(r=>normShift(r.shift)===sh):p.rows; const v=calcGrp(pr,g); h+=`<td class="${sepClsOf(p)}" colspan="5" style="text-align:right">ST ${g} %</td><td class="num ${stClass(v)}">${v!==null?fmtPct(v,2):''}</td>`; });
       h+='</tr>';
     });
@@ -1993,7 +2024,7 @@ function renderCompareReport() {
   </thead><tbody>${renderSec('Tổng','sec-label-total','')}${renderSec('Ca A','sec-label-caa','Ca A')}${renderSec('Ca C','sec-label-cac','Ca C')}</tbody></table>`;
 
   // SVG Chart
-  const dayData = getKeys('').map(k => ({ label:`${k.model} · ${k.line} ${k.group}`, group:k.group, st:(calcP(pDC.rows,k)||{}).st||0 })).filter(x=>x.st>0);
+  const dayData = groupCompareRows(pDC.rows).map(k => ({ label:`${k.model} · ${k.line} ${k.group}`, group:k.group, st:(calcP(pDC.rows,k)||{}).st||0 })).filter(x=>x.st>0);
   document.getElementById('cmpChartTitle').textContent = `Biểu đồ ST % ngày ${fmtDateVN(selDate)} (Xanh dương = ASSY · Cam = AUTO · Đường xanh = 60%)`;
   if (!dayData.length) { chartSvg.innerHTML=''; return; }
   const barW=54, gap=16, padL=42, padB=58, padT=18, ch=160;
@@ -2353,7 +2384,7 @@ function renderZaloCanvas(target) {
       {l:'Ca A',bg:'#cfe2f3',arr:periods.map(p=>groupAssyRows(p.rows.filter(r=>normShift(r.shift)==='Ca A')))},
       {l:'Ca C',bg:'#fce4d6',arr:periods.map(p=>groupAssyRows(p.rows.filter(r=>normShift(r.shift)==='Ca C')))},
     ];
-    const blkW=[78,52,48,54,42,40];
+    const blkW=[74,52,44,50,38,38];
     const cw=[52]; periods.forEach(()=>cw.push(...blkW));
     const tw=cw.reduce((a,b)=>a+b,0), rh=19, grpH=19;
     const th=pad*2+18+42+20+20+26+secs.reduce((s,sc)=>s+(Math.max(...sc.arr.map(e=>e.items.length),1)+1)*rh,0);
@@ -2401,17 +2432,17 @@ function renderZaloCanvas(target) {
   const wkSel=document.getElementById('cmpWeekSelect')?.value||'AUTO';
   const wkCmp=document.getElementById('cmpWeekCmp')?.value||'';
   const per=buildDynamicPeriods(state.stAuto, d, wkSel, wkCmp);
-  const allR=per.flatMap(p=>p.rows);
-  const pMC=per.find(p=>p.id==='m_curr');
-  const gK=sh=>{const s=new Set(),o=[]; [...pMC.rows,...allR].filter(x=>!sh||normShift(x.shift)===sh).forEach(r=>{const g=(r.group||'').toUpperCase();if(!g)return;const k=`${r.model}|${r.line}|${g}`;if(!s.has(k)){s.add(k);o.push({m:r.model,l:r.line,g});}}); return o;};
-  const cP=(rows,k)=>{let wt=0,p=0,s=0; rows.forEach(r=>{if(r.model!==k.m||r.line!==k.l||(r.group||'').toUpperCase()!==k.g)return; const u=lookupUPH(r.model);if(r.wt>0&&u){wt+=+r.wt;p+=+r.prod;s+=+r.wt*u;}}); return (wt>0&&s>0)?{wt,p,uph:p/wt,st:p/s}:null;};
   const cG=(rows,g)=>{let p=0,s=0; rows.forEach(r=>{if((r.group||'').toUpperCase()!==g)return;const u=lookupUPH(r.model);if(r.wt>0&&u){p+=+r.prod;s+=+r.wt*u;}}); return s>0?p/s:null;};
-  const secs=[{l:'Tổng',bg:'#c6efce',sh:'',k:gK('')},{l:'Ca A',bg:'#cfe2f3',sh:'Ca A',k:gK('Ca A')},{l:'Ca C',bg:'#fce4d6',sh:'Ca C',k:gK('Ca C')}];
-  const blkW=[52,74,42,44,34,40];
+  const secs=[
+    {l:'Tổng',bg:'#c6efce',sh:'',arr:per.map(p=>groupCompareRows(p.rows))},
+    {l:'Ca A',bg:'#cfe2f3',sh:'Ca A',arr:per.map(p=>groupCompareRows(p.rows.filter(r=>normShift(r.shift)==='Ca A')))},
+    {l:'Ca C',bg:'#fce4d6',sh:'Ca C',arr:per.map(p=>groupCompareRows(p.rows.filter(r=>normShift(r.shift)==='Ca C')))},
+  ];
+  const blkW=[54,78,40,44,34,40];
   const bsum=blkW.reduce((a,b)=>a+b,0);
-  const cw=[46]; per.forEach(()=>cw.push(...blkW));
-  const tw=cw.reduce((a,b)=>a+b,0), rh=19, grpH=19;
-  const th=pad*2+42+20+20+26+secs.reduce((s,sc)=>s+(Math.max(sc.k.length,1)+3)*rh,0);
+  const cw=[44]; per.forEach(()=>cw.push(...blkW));
+  const tw=cw.reduce((a,b)=>a+b,0), rh=19;
+  const th=pad*2+42+20+20+26+secs.reduce((s,sc)=>s+(Math.max(...sc.arr.map(a=>a.length),1)+3)*rh,0);
   cv.width=(tw+pad*2)*dpr; cv.height=th*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#fff'; ctx.fillRect(0,0,tw+pad*2,th);
   let y=pad; ctx.strokeStyle='#0f172a'; ctx.lineWidth=1.5; ctx.strokeRect(pad,y,tw,42); drawLogo(ctx,pad+6,y+5,32);
   ctx.fillStyle='#0b2e59'; ctx.font='bold 17px "Segoe UI",Arial'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('BÁO CÁO SO SÁNH SẢN LƯỢNG LINE ASSY & LINE AUTO',pad+tw/2,y+21); y+=42;
@@ -2428,13 +2459,13 @@ function renderZaloCanvas(target) {
   const hn=['Model','Line','WT','SL','UPH','ST%']; x=pad; drawCell(ctx,x,y,cw[0],26,'Ca',{bg:'#f1f5f9',bold:true,size:9.5}); x+=cw[0];
   per.forEach(()=>hn.forEach((h,ci)=>{drawCell(ctx,x,y,blkW[ci],26,h,{bg:'#f1f5f9',bold:true,sepL:ci===0,size:9}); x+=blkW[ci];})); y+=26;
   secs.forEach(sc=>{
-    const nR=Math.max(sc.k.length,1); drawCell(ctx,pad,y,cw[0],(nR+3)*rh,sc.l,{bg:sc.bg,bold:true,sepT:true,size:10});
-    for(let i=0;i<nR;i++){const k=sc.k[i]; x=pad+cw[0]; per.forEach(p=>{const pr=sc.sh?p.rows.filter(r=>normShift(r.shift)===sc.sh):p.rows; const v=k?cP(pr,k):null;
+    const nR=Math.max(...sc.arr.map(a=>a.length),1); drawCell(ctx,pad,y,cw[0],(nR+3)*rh,sc.l,{bg:sc.bg,bold:true,sepT:true,size:10});
+    for(let i=0;i<nR;i++){x=pad+cw[0]; sc.arr.forEach(arr=>{const v=arr[i];
       if(!v){blkW.forEach((w,ci)=>{drawCell(ctx,x,y,w,rh,'',{sepL:ci===0,sepT:i===0});x+=w;});}
-      else{const s=stCol(v.st); drawCell(ctx,x,y,blkW[0],rh,k.m,{bold:true,sepL:true,sepT:i===0,size:8.8});x+=blkW[0]; drawCell(ctx,x,y,blkW[1],rh,`${k.l} ${k.g}`,{sepT:i===0,size:8.5});x+=blkW[1]; drawCell(ctx,x,y,blkW[2],rh,fmtNum(v.wt,2),{align:'right',sepT:i===0,size:8.8});x+=blkW[2]; drawCell(ctx,x,y,blkW[3],rh,fmtNum(v.p),{align:'right',sepT:i===0,size:8.8});x+=blkW[3]; drawCell(ctx,x,y,blkW[4],rh,fmtNum(v.uph),{align:'right',sepT:i===0,size:8.8});x+=blkW[4]; drawCell(ctx,x,y,blkW[5],rh,fmtPct(v.st),{bg:s.bg,color:s.c,bold:true,sepT:i===0,size:8.8});x+=blkW[5];}
+      else{const s=stCol(v.st); drawCell(ctx,x,y,blkW[0],rh,v.model,{bold:true,sepL:true,sepT:i===0,size:8.8});x+=blkW[0]; drawCell(ctx,x,y,blkW[1],rh,`${v.line} ${v.group}`,{sepT:i===0,size:8.5});x+=blkW[1]; drawCell(ctx,x,y,blkW[2],rh,fmtNum(v.wt,2),{align:'right',sepT:i===0,size:8.8});x+=blkW[2]; drawCell(ctx,x,y,blkW[3],rh,fmtNum(v.prod),{align:'right',sepT:i===0,size:8.8});x+=blkW[3]; drawCell(ctx,x,y,blkW[4],rh,fmtNum(v.uph),{align:'right',sepT:i===0,size:8.8});x+=blkW[4]; drawCell(ctx,x,y,blkW[5],rh,fmtPct(v.st),{bg:s.bg,color:s.c,bold:true,sepT:i===0,size:8.8});x+=blkW[5];}
     }); y+=rh;}
     ['ASSY','AUTO','GAP'].forEach(kind=>{x=pad+cw[0]; per.forEach(p=>{const pr=sc.sh?p.rows.filter(r=>normShift(r.shift)===sc.sh):p.rows; const wL=bsum-blkW[5];
-      if(kind!=='GAP'){const v=cG(pr,kind); drawCell(ctx,x,y,wL,rh,`ST ${kind} %`,{bg:'#f8fafc',bold:true,align:'right',sepL:true,size:9}); const sV=stCol(v); drawCell(ctx,x+wL,y,blkW[5],rh,v!==null?fmtPct(v,2):'',{bg:sV.bg,color:sV.c,bold:true,align:'right',size:8.8});}
+      if(kind!=='GAP'){const v=cG(pr,kind); const sV=stCol(v); drawCell(ctx,x,y,wL,rh,`ST ${kind} %`,{bg:'#f8fafc',bold:true,align:'right',sepL:true,sepT:kind==='ASSY',size:9}); drawCell(ctx,x+wL,y,blkW[5],rh,v!==null?fmtPct(v,2):'',{bg:sV.bg,color:sV.c,bold:true,align:'right',sepT:kind==='ASSY',size:8.8});}
       else{const a=cG(pr,'ASSY'),u=cG(pr,'AUTO'),g=(a!==null&&u!==null)?(u-a)*100:null; drawCell(ctx,x,y,wL,rh,'GAP (đ%)',{bg:'#fff',bold:true,align:'right',sepL:true,size:9}); drawCell(ctx,x+wL,y,blkW[5],rh,fmtGap(g),{bg:g===null?'#fff':(g>=0?'#e2efda':'#fee2e2'),color:g===null?'#0f172a':(g>=0?'#007020':'#b91c1c'),bold:true,align:'right',size:8.8});}
       x+=bsum;}); y+=rh;});
   });
