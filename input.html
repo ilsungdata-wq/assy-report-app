@@ -619,6 +619,7 @@
   .ld-money { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right !important; white-space: nowrap; }
 
 </style>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
 </head>
 <body>
 
@@ -653,7 +654,7 @@
       <div class="topbar-actions">
         <button class="sync-pill" id="btnAutoSync" onclick="toggleAutoSync()" title="Tự đồng bộ mỗi 3 giây khi có người nhập mới"><span class="sync-dot"></span><span id="autoSyncLbl">Tự cập nhật</span></button>
         <button class="btn btn-purple btn-sm" onclick="switchTab('settings')">⚙ Cài đặt UPH &amp; Line</button>
-        <button class="btn btn-green-soft btn-sm" onclick="exportExcelArchive()" title="Xuất dữ liệu ra CSV hoặc mở Google Sheets">📗 Xuất CSV / Sheets</button>
+        <button class="btn btn-green-soft btn-sm" onclick="exportFormattedExcel()" title="Xuất file Excel (.xlsx) chuẩn mẫu có đầy đủ format & công thức (tự theo tab đang mở: ASSY/AUTO hoặc Leader KPI)">📗 Xuất Excel (.xlsx)</button>
         <button class="btn btn-zalo btn-sm" onclick="openZaloModal('auto')">📷 Copy ảnh Zalo</button>
         <button class="btn btn-sm" id="btnSheetCfg" onclick="openSheetConfigModal()" title="Cấu hình link Google Sheets API">☁ Sheets</button>
         <button class="btn btn-sm" onclick="refreshFromSource(true)" title="Làm mới dữ liệu">↻</button>
@@ -827,6 +828,7 @@
             <span id="ldLoadPill" class="past-pill">Đang sẵn sàng</span>
           </div>
           <div class="erp-action-right">
+            <button class="btn btn-green-soft btn-sm" onclick="exportFormattedExcel('leader')" title="Xuất Excel IST-PRO-012 (Form IN Ca A, Form IN Ca C, Database, LD update, Tổng hợp, Note)">📗 Xuất Excel</button>
             <button class="btn btn-zalo btn-sm" onclick="openZaloModal('leader')">📷 Copy ảnh Zalo</button>
             <button class="btn btn-dark btn-sm" onclick="window.print()">🖨 In / PDF</button>
             <button class="btn btn-sm" onclick="loadLeaderData(true)" title="Tải lại dữ liệu Đánh giá Leader">↻</button>
@@ -2656,6 +2658,577 @@ function importBackupJSON(e) {
     } catch(err){ showToast('⚠ '+err.message); }
   };
   r.readAsText(f); e.target.value='';
+}
+
+// ===== FULL FORMATTED EXCEL (.XLSX) EXPORT MATCHING UPLOADED TEMPLATES =====
+async function ensureExcelJS() {
+  if (typeof window.ExcelJS !== 'undefined') return window.ExcelJS;
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
+    s.onload = () => window.ExcelJS ? resolve(window.ExcelJS) : reject(new Error('Không tải được ExcelJS'));
+    s.onerror = () => reject(new Error('Không tải được thư viện ExcelJS (kiểm tra kết nối mạng)'));
+    document.head.appendChild(s);
+  });
+}
+
+function xlThinBorder(color='FF000000') {
+  const side = { style: 'thin', color: { argb: color } };
+  return { top: side, left: side, bottom: side, right: side };
+}
+function xlFill(argb) { return { type: 'pattern', pattern: 'solid', fgColor: { argb } }; }
+function xlStColors(v) {
+  if (v === null || v === undefined || !Number.isFinite(v)) return null;
+  if (v > 0.60) return { bg: 'FFD9F2D0', fg: 'FF064E3B' };
+  if (v >= 0.50) return { bg: 'FFFED7AA', fg: 'FF9A3412' };
+  return { bg: 'FFFECACA', fg: 'FF991B1B' };
+}
+function xlOqcColors(v) {
+  if (v === null || v === undefined || !Number.isFinite(v)) return null;
+  if (v < 0.05) return { bg: 'FFD9F2D0', fg: 'FF064E3B' };
+  if (v <= 0.09) return { bg: 'FFFED7AA', fg: 'FF9A3412' };
+  return { bg: 'FFFECACA', fg: 'FF991B1B' };
+}
+function xlKpiColors(v) {
+  if (v === null || v === undefined || !Number.isFinite(v)) return null;
+  if (v >= 1.0) return { bg: 'FFD9F2D0', fg: 'FF064E3B' };
+  if (v >= 0.8) return { bg: 'FFFED7AA', fg: 'FF9A3412' };
+  return { bg: 'FFFECACA', fg: 'FF991B1B' };
+}
+function xlIsoToDate(iso) {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '';
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
+}
+async function downloadWorkbook(wb, filename) {
+  const buf = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+function buildFormInWorksheet(wb, sheetName, dt, shiftLbl, rawRows, sigs) {
+  const ws = wb.addWorksheet(sheetName, {
+    pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 1, margins: { left: 0.25, right: 0.25, top: 0.3, bottom: 0.3, header: 0.15, footer: 0.15 } },
+    views: [{ showGridLines: true }],
+  });
+  const colWidths = [6, 28, 15, 9, 9, 13, 13, 10, 11, 11, 11, 15, 22];
+  colWidths.forEach((w, i) => ws.getColumn(i + 1).width = w);
+  const fnt = (size=11, bold=false, color='FF000000', italic=false) => ({ name: 'Times New Roman', size, bold, italic, color: { argb: color } });
+  const bd = xlThinBorder();
+
+  // Row 1: Title
+  ws.mergeCells('A1:M1');
+  const r1 = ws.getCell('A1');
+  r1.value = 'BẢNG KẾT QUẢ CÔNG VIỆC LEADER SẢN XUẤT';
+  r1.font = fnt(18, true, 'FF0B2E59');
+  r1.alignment = { horizontal: 'center', vertical: 'middle' };
+  ws.getRow(1).height = 34;
+  for (let c = 1; c <= 13; c++) ws.getCell(1, c).border = bd;
+
+  // Row 2-4: Metadata + 5 Rules (exact Excel Form IN Ca A / Ca C)
+  ws.mergeCells('A2:B2');
+  ws.getCell('A2').value = 'Ngày ban hành: 20/03/2026    mã số: IST-PRO-012';
+  ws.getCell('A2').font = fnt(9.5, true);
+  ws.getCell('A2').alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+
+  ws.getCell('A3').value = 'Ngày:';
+  ws.getCell('A3').font = fnt(12, true);
+  ws.getCell('A3').alignment = { horizontal: 'left', vertical: 'middle' };
+  ws.getCell('B3').value = xlIsoToDate(dt);
+  ws.getCell('B3').numFmt = 'dd/mm/yyyy';
+  ws.getCell('B3').font = fnt(12, true, 'FF0B2E59');
+  ws.getCell('B3').alignment = { horizontal: 'left', vertical: 'middle' };
+
+  ws.getCell('A4').value = 'Ca:';
+  ws.getCell('A4').font = fnt(12, true);
+  ws.getCell('A4').alignment = { horizontal: 'left', vertical: 'middle' };
+  ws.getCell('B4').value = shiftLbl;
+  ws.getCell('B4').font = fnt(12, true, 'FF0B2E59');
+  ws.getCell('B4').alignment = { horizontal: 'left', vertical: 'middle' };
+
+  ws.mergeCells('C2:C4');
+  ws.getCell('C2').value = 'Hạng mục đánh giá:';
+  ws.getCell('C2').font = fnt(11, true);
+  ws.getCell('C2').alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+  ws.getCell('C2').fill = xlFill('FFF8FAFC');
+
+  ws.mergeCells('D2:M4');
+  ws.getCell('D2').value =
+    '1. Xuất Sắc: LD đạt hiệu suất lớn hơn 63%, Lỗi OQC nhỏ hơn 5%, → Đạt KPI 120%\n' +
+    '2. Tiêu chuẩn: Hiệu suất từ 55% đến 63%, Lỗi OQC từ 5% đến nhỏ hơn 6%, → Đạt KPI 100%\n' +
+    '3. Cần cải thiện: Hiệu suất từ 50% đến nhỏ hơn 55%, Lỗi OQC từ 6% đến nhỏ hơn 9%, → Đạt KPI 80%\n' +
+    '4. Không đạt: Hiệu suất nhỏ hơn 50% → 0%\n' +
+    '5. Mức trợ cấp: = số điểm quy đổi x 50.000đ (1 Block 3 = 1 đơn vị, 1 Normal = 1.5 đơn vị) → không áp dụng với chạy 1 line Block 3\n' +
+    '(ghi chú SLD chính sắp xếp đăng ký line chạy cho LD, kết thúc ca Inno P ghi nhận kết quả hiệu suất và OQC hàng ngày)';
+  ws.getCell('D2').font = fnt(10, false);
+  ws.getCell('D2').alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+
+  for (let rr = 2; rr <= 4; rr++) {
+    ws.getRow(rr).height = 28;
+    for (let cc = 1; cc <= 13; cc++) ws.getCell(rr, cc).border = bd;
+  }
+
+  // Row 5: Headers (exact 13 columns A..M)
+  const hdrs = ['STT', 'Tên Leader', 'Line sản xuất', 'Block 3', 'Normal', 'Kết quả\nHiệu Suất', 'Kết quả\nChất lượng', 'Đạt KPI', 'Điểm\nquy đổi', 'Kết luận\nhiệu suất', 'Kết luận\nchất lượng', 'Tiền trợ cấp\nbổ sung', 'Leader ký'];
+  ws.getRow(5).height = 36;
+  hdrs.forEach((h, i) => {
+    const cell = ws.getCell(5, i + 1);
+    cell.value = h;
+    cell.font = fnt(11, true);
+    cell.fill = xlFill('FFE2E8F0');
+    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    cell.border = bd;
+  });
+
+  // Data rows (with REAL LIVE Excel formulas respecting >=2 Block 3 rule!)
+  const ev = evalLeaderRows(rawRows).sort((a, b) => (a.leader || '').localeCompare(b.leader || '', 'vi') || (a.line || '').localeCompare(b.line || ''));
+  const startR = 6;
+  const endR = Math.max(startR, startR + ev.length - 1);
+
+  ev.forEach((r, idx) => {
+    const rr = startR + idx;
+    ws.getRow(rr).height = 30;
+    const isBlk = !!r.singleB3;
+    const rowBg = isBlk ? 'FFFEF9C3' : null;
+    const setC = (col, val, opt={}) => {
+      const c = ws.getCell(rr, col);
+      c.value = val;
+      c.font = fnt(opt.size || 11.5, !!opt.bold, opt.color || 'FF000000');
+      c.alignment = { horizontal: opt.align || 'center', vertical: 'middle', wrapText: !!opt.wrap };
+      if (opt.numFmt) c.numFmt = opt.numFmt;
+      if (opt.bg) c.fill = xlFill(opt.bg);
+      else if (rowBg) c.fill = xlFill(rowBg);
+      c.border = bd;
+    };
+
+    setC(1, { formula: `ROW()-5`, result: idx + 1 });
+    setC(2, r.leader, { align: 'left', bold: true });
+    setC(3, r.line);
+    setC(4, Number(r.b3) || 0, { numFmt: '0' });
+    setC(5, Number(r.nor) || 0, { numFmt: '0' });
+
+    const hsCol = xlStColors(r.hs);
+    setC(6, r.hs !== null && r.hs !== undefined ? Number(r.hs) : '', { numFmt: '0.00%', bg: isBlk ? rowBg : hsCol?.bg, color: isBlk ? 'FF000000' : hsCol?.fg, bold: !!hsCol });
+    const oqcCol = xlOqcColors(r.oqc);
+    setC(7, r.oqc !== null && r.oqc !== undefined ? Number(r.oqc) : '', { numFmt: '0.00%', bg: isBlk ? rowBg : oqcCol?.bg, color: isBlk ? 'FF000000' : oqcCol?.fg, bold: !!oqcCol });
+
+    // Live Excel formula for KPI enforcing >=2 Block 3 rule!
+    const fKpi = `IF(AND(SUMIFS($D$${startR}:$D$${endR},$B$${startR}:$B$${endR},B${rr})>0,SUMIFS($D$${startR}:$D$${endR},$B$${startR}:$B$${endR},B${rr})<2,SUMIFS($E$${startR}:$E$${endR},$B$${startR}:$B$${endR},B${rr})=0),0,IF(OR(F${rr}="",G${rr}=""),0,IF(AND(F${rr}>0.63,G${rr}<0.05),1.2,IF(AND(F${rr}>=0.55,G${rr}<=0.06),1,IF(AND(F${rr}>=0.5,G${rr}<=0.09),0.8,0)))))`;
+    const kpiCol = xlKpiColors(r.kpi);
+    setC(8, { formula: fKpi, result: r.kpi }, { numFmt: '0%', bg: kpiCol?.bg, color: kpiCol?.fg, bold: true });
+    setC(9, { formula: `IF(OR(D${rr}="",E${rr}=""),"",D${rr}*1+E${rr}*1.5)`, result: r.pts }, { numFmt: '0.0' });
+    setC(10, { formula: `IF(AND(F${rr}<>"",F${rr}>=0.5),"Pass","Fail")`, result: r.resHs }, { bold: true, color: r.resHs === 'Pass' ? 'FF15803D' : 'FFB91C1C' });
+    setC(11, { formula: `IF(AND(G${rr}<>"",G${rr}<=0.09,J${rr}="Pass"),"Pass","Fail")`, result: r.resCl }, { bold: true, color: r.resCl === 'Pass' ? 'FF15803D' : 'FFB91C1C' });
+    setC(12, { formula: `IF(OR(J${rr}="Fail",K${rr}="Fail",H${rr}=0),0,I${rr}*50000*H${rr})`, result: r.allow }, { numFmt: '#,##0', align: 'right', bold: true });
+    const signTxt = isBlk ? ('Chỉ 1 B3 (0đ)' + (r.sign ? '\n' + r.sign : '')) : (r.sign || '');
+    setC(13, signTxt, { size: 10, color: isBlk ? 'FF9A3412' : 'FF000000', bold: isBlk, wrap: true });
+  });
+
+  // Total row
+  const totR = ev.length ? endR + 1 : 6;
+  if (ev.length) {
+    ws.getRow(totR).height = 24;
+    ws.mergeCells(`A${totR}:C${totR}`);
+    ws.getCell(`A${totR}`).value = `Tổng cộng (${ev.length} dòng)`;
+    ws.getCell(`A${totR}`).alignment = { horizontal: 'right', vertical: 'middle' };
+    ws.getCell(totR, 4).value = { formula: `SUM(D${startR}:D${endR})`, result: ev.reduce((s, r) => s + (Number(r.b3) || 0), 0) };
+    ws.getCell(totR, 5).value = { formula: `SUM(E${startR}:E${endR})`, result: ev.reduce((s, r) => s + (Number(r.nor) || 0), 0) };
+    ws.getCell(totR, 9).value = { formula: `SUM(I${startR}:I${endR})`, result: ev.reduce((s, r) => s + (Number(r.pts) || 0), 0) };
+    ws.getCell(totR, 9).numFmt = '0.0';
+    ws.getCell(totR, 12).value = { formula: `SUM(L${startR}:L${endR})`, result: ev.reduce((s, r) => s + (Number(r.allow) || 0), 0) };
+    ws.getCell(totR, 12).numFmt = '#,##0';
+    for (let cc = 1; cc <= 13; cc++) {
+      const c = ws.getCell(totR, cc);
+      c.font = fnt(11.5, true);
+      c.fill = xlFill('FFF1F5F9');
+      c.border = bd;
+      if (cc === 12) c.alignment = { horizontal: 'right', vertical: 'middle' };
+      else if (cc >= 4) c.alignment = { horizontal: 'center', vertical: 'middle' };
+    }
+  } else {
+    ws.mergeCells('A6:M6');
+    ws.getCell('A6').value = `Chưa có dữ liệu chạy line ngày ${fmtDateVN(dt)} (${shiftLbl}).`;
+    ws.getCell('A6').alignment = { horizontal: 'center', vertical: 'middle' };
+    ws.getCell('A6').font = fnt(11, false, 'FF64748B', true);
+    for (let cc = 1; cc <= 13; cc++) ws.getCell(6, cc).border = bd;
+  }
+
+  // 4-box Approval Signers Footer (exact match to Excel Note!B17:M24)
+  const sTop = totR + 2;
+  const spans = [[1, 3], [4, 6], [7, 9], [10, 13]];
+  ws.getRow(sTop).height = 22;
+  ws.getRow(sTop + 1).height = 56;
+  spans.forEach(([c1, c2], idx) => {
+    const sg = sigs[idx] || { role: '', name: '' };
+    ws.mergeCells(sTop, c1, sTop, c2);
+    ws.mergeCells(sTop + 1, c1, sTop + 1, c2);
+    const ch = ws.getCell(sTop, c1);
+    ch.value = sg.role;
+    ch.font = fnt(11, true);
+    ch.fill = xlFill('FFF8FAFC');
+    ch.alignment = { horizontal: 'center', vertical: 'middle' };
+    const cb = ws.getCell(sTop + 1, c1);
+    cb.value = sg.name || '';
+    cb.font = fnt(11.5, true);
+    cb.alignment = { horizontal: 'center', vertical: 'bottom' };
+    for (let cc = c1; cc <= c2; cc++) {
+      ws.getCell(sTop, cc).border = bd;
+      ws.getCell(sTop + 1, cc).border = bd;
+    }
+  });
+  ws.pageSetup.printArea = `A1:M${sTop + 1}`;
+}
+
+async function exportLeaderWorkbookXlsx() {
+  const ExcelJS = await ensureExcelJS();
+  if (!leaderState.loaded) await loadLeaderData(false);
+  const dt = (ldSubTab === 'input' ? document.getElementById('ldInpDate')?.value : (ldSubTab === 'print' ? document.getElementById('ldPrintDate')?.value : document.getElementById('ldDateSelect')?.value))
+    || leaderState.leaderKpi.map(r => r.date).sort().pop() || new Date().toISOString().slice(0, 10);
+  const sigs = getCurrentSigners();
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'ASSY/AUTO & Leader KPI WebApp';
+  wb.created = new Date();
+
+  // 1 & 2: Form IN Ca A & Form IN Ca C
+  const rowsA = leaderState.leaderKpi.filter(r => r.date === dt && normShift(r.shift) === 'Ca A');
+  const rowsC = leaderState.leaderKpi.filter(r => r.date === dt && normShift(r.shift) === 'Ca C');
+  buildFormInWorksheet(wb, 'Form IN Ca A', dt, 'Ca A', rowsA, sigs);
+  buildFormInWorksheet(wb, 'Form IN Ca C', dt, 'Ca C', rowsC, sigs);
+
+  // 3: Database (all live rows, 18 cols incl. LeaderSign)
+  const wsDb = wb.addWorksheet('Database', { views: [{ state: 'frozen', ySplit: 1 }] });
+  const dbHdr = ['Ngày', 'Ca', 'Tên Leader', 'Line sản xuất', 'Block 3', 'Normal', 'Kết quả Hiệu Suất', 'Kết quả Chất lượng', 'Đạt KPI', 'Điểm quy đổi', 'Kết luận hiệu suất', 'Kết luận chất lượng', 'Tiền trợ cấp bổ sung', 'week', 'Month', 'Year', 'ID', 'LeaderSign'];
+  wsDb.addRow(dbHdr);
+  [12, 8, 22, 14, 9, 9, 13, 13, 9, 11, 12, 12, 15, 7, 8, 7, 12, 18].forEach((w, i) => wsDb.getColumn(i + 1).width = w);
+  wsDb.getRow(1).eachCell(c => {
+    c.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FFFFFFFF' } };
+    c.fill = xlFill('FF0B2E59');
+    c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    c.border = xlThinBorder();
+  });
+  wsDb.getRow(1).height = 28;
+  const allEv = evalLeaderRows(leaderState.leaderKpi);
+  allEv.forEach(r => {
+    const [yr, mo] = (r.date || '').split('-');
+    const row = wsDb.addRow([
+      xlIsoToDate(r.date), r.shift, r.leader, r.line,
+      Number(r.b3) || 0, Number(r.nor) || 0,
+      r.hs !== null ? Number(r.hs) : '', r.oqc !== null ? Number(r.oqc) : '',
+      r.kpi, r.pts, r.resHs, r.resCl, r.allow,
+      fmtWeek(r.date), mo ? 'M' + parseInt(mo, 10) : '', yr ? parseInt(yr, 10) : '', r.empId || '', r.sign || ''
+    ]);
+    row.getCell(1).numFmt = 'dd/mm/yyyy';
+    row.getCell(7).numFmt = '0.00%';
+    row.getCell(8).numFmt = '0.00%';
+    row.getCell(9).numFmt = '0%';
+    row.getCell(10).numFmt = '0.0';
+    row.getCell(13).numFmt = '#,##0';
+  });
+  wsDb.autoFilter = `A1:R${allEv.length + 1}`;
+
+  // 4: LD update
+  const wsLd = wb.addWorksheet('LD update', { views: [{ state: 'frozen', ySplit: 1 }] });
+  wsLd.addRow(['Name', 'ID']);
+  wsLd.getColumn(1).width = 26; wsLd.getColumn(2).width = 16;
+  wsLd.getRow(1).eachCell(c => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = xlFill('FF0B2E59'); c.border = xlThinBorder(); c.alignment = { horizontal: 'center' }; });
+  leaderState.leaders.forEach(l => wsLd.addRow([l.name, l.empId || '']));
+
+  // 5: Tổng hợp (exact selected month summary matching web table!)
+  const d = buildLeaderSummaryData();
+  if (d.mk) {
+    const [yr, mo] = d.mk.split('-');
+    const wsT = wb.addWorksheet('Tổng hợp', {
+      pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 1 },
+      views: [{ state: 'frozen', ySplit: 3 }],
+    });
+    const totalCols = 4 + 4 + d.weeks.length * 3 + 5;
+    const bd = xlThinBorder();
+    wsT.mergeCells(1, 1, 1, totalCols);
+    wsT.getCell(1, 1).value = `TỔNG HỢP KẾT QUẢ KPI LEADER THÁNG ${parseInt(mo, 10)}/${yr} (IST-PRO-012) — ĐẾN ${fmtDateVN(d.selDate)}`;
+    wsT.getCell(1, 1).font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF0B2E59' } };
+    wsT.getCell(1, 1).alignment = { horizontal: 'center', vertical: 'middle' };
+    wsT.getRow(1).height = 28;
+
+    // Row 2 period headers
+    ['Ca', 'STT', 'Tên Leader', 'Mã NV'].forEach((t, i) => {
+      wsT.mergeCells(2, i + 1, 3, i + 1);
+      const c = wsT.getCell(2, i + 1); c.value = t; c.font = { bold: true }; c.fill = xlFill('FFF1F5F9'); c.alignment = { horizontal: 'center', vertical: 'middle' };
+    });
+    let col = 5;
+    wsT.mergeCells(2, col, 2, col + 3);
+    wsT.getCell(2, col).value = `M${parseInt(mo, 10)}`; wsT.getCell(2, col).fill = xlFill('FFD9F2D0'); wsT.getCell(2, col).font = { bold: true }; wsT.getCell(2, col).alignment = { horizontal: 'center' };
+    ['Lượt', 'HS%', 'OQC%', 'TC tháng'].forEach((t, i) => { const c = wsT.getCell(3, col + i); c.value = t; c.font = { bold: true, size: 9.5 }; c.fill = xlFill('FFF8FAFC'); c.alignment = { horizontal: 'center' }; });
+    col += 4;
+    d.weeks.forEach(w => {
+      wsT.mergeCells(2, col, 2, col + 2);
+      wsT.getCell(2, col).value = w; wsT.getCell(2, col).fill = xlFill(w === d.latestWk ? 'FFFCE4D6' : 'FFE0F2FE'); wsT.getCell(2, col).font = { bold: true }; wsT.getCell(2, col).alignment = { horizontal: 'center' };
+      ['HS%', 'OQC%', 'TC tuần'].forEach((t, i) => { const c = wsT.getCell(3, col + i); c.value = t; c.font = { bold: true, size: 9.5 }; c.fill = xlFill('FFF8FAFC'); c.alignment = { horizontal: 'center' }; });
+      col += 3;
+    });
+    wsT.mergeCells(2, col, 2, col + 4);
+    wsT.getCell(2, col).value = fmtDateVN(d.selDate); wsT.getCell(2, col).fill = xlFill('FFE4EAD6'); wsT.getCell(2, col).font = { bold: true }; wsT.getCell(2, col).alignment = { horizontal: 'center' };
+    ['HS%', 'OQC%', 'KPI%', 'Kết luận', 'Trợ cấp'].forEach((t, i) => { const c = wsT.getCell(3, col + i); c.value = t; c.font = { bold: true, size: 9.5 }; c.fill = xlFill('FFF8FAFC'); c.alignment = { horizontal: 'center' }; });
+    for (let rr = 1; rr <= 3; rr++) for (let cc = 1; cc <= totalCols; cc++) wsT.getCell(rr, cc).border = bd;
+
+    let curR = 4;
+    ['Ca A', 'Ca C'].forEach(sh => {
+      const list = d.shifts[sh];
+      if (!list.length) return;
+      const startSh = curR;
+      wsT.mergeCells(startSh, 1, startSh + list.length, 1);
+      wsT.getCell(startSh, 1).value = sh;
+      wsT.getCell(startSh, 1).fill = xlFill(sh === 'Ca A' ? 'FFDBEAFE' : 'FFEDE9FE');
+      wsT.getCell(startSh, 1).font = { bold: true };
+      wsT.getCell(startSh, 1).alignment = { horizontal: 'center', vertical: 'middle' };
+
+      list.forEach((o, i) => {
+        let cc = 2;
+        wsT.getCell(curR, cc++).value = i + 1;
+        wsT.getCell(curR, cc++).value = o.leader;
+        wsT.getCell(curR, cc++).value = o.empId || '';
+        wsT.getCell(curR, cc++).value = o.count;
+        const mHs = wsT.getCell(curR, cc++); mHs.value = o.mHs !== null ? o.mHs : ''; mHs.numFmt = '0.0%'; if (xlStColors(o.mHs)) mHs.fill = xlFill(xlStColors(o.mHs).bg);
+        const mOq = wsT.getCell(curR, cc++); mOq.value = o.mOqc !== null ? o.mOqc : ''; mOq.numFmt = '0.0%'; if (xlOqcColors(o.mOqc)) mOq.fill = xlFill(xlOqcColors(o.mOqc).bg);
+        const mTc = wsT.getCell(curR, cc++); mTc.value = o.mAllow; mTc.numFmt = '#,##0';
+        d.weeks.forEach(w => {
+          const wsW = o.wkStats[w];
+          const wHs = wsT.getCell(curR, cc++); wHs.value = wsW.hs !== null ? wsW.hs : ''; wHs.numFmt = '0.0%'; if (xlStColors(wsW.hs)) wHs.fill = xlFill(xlStColors(wsW.hs).bg);
+          const wOq = wsT.getCell(curR, cc++); wOq.value = wsW.oqc !== null ? wsW.oqc : ''; wOq.numFmt = '0.0%'; if (xlOqcColors(wsW.oqc)) wOq.fill = xlFill(xlOqcColors(wsW.oqc).bg);
+          const wTc = wsT.getCell(curR, cc++); wTc.value = wsW.allow || ''; wTc.numFmt = '#,##0';
+        });
+        const dHs = wsT.getCell(curR, cc++); dHs.value = o.dHs !== null ? o.dHs : ''; dHs.numFmt = '0.0%'; if (xlStColors(o.dHs)) dHs.fill = xlFill(xlStColors(o.dHs).bg);
+        const dOq = wsT.getCell(curR, cc++); dOq.value = o.dOqc !== null ? o.dOqc : ''; dOq.numFmt = '0.0%'; if (xlOqcColors(o.dOqc)) dOq.fill = xlFill(xlOqcColors(o.dOqc).bg);
+        const dKp = wsT.getCell(curR, cc++); dKp.value = o.dHas ? o.dKpi : ''; dKp.numFmt = '0%'; if (o.dHas && xlKpiColors(o.dKpi)) dKp.fill = xlFill(xlKpiColors(o.dKpi).bg);
+        const dSt = wsT.getCell(curR, cc++); dSt.value = o.dStatus;
+        const dTc = wsT.getCell(curR, cc++); dTc.value = o.dAllow || ''; dTc.numFmt = '#,##0';
+        for (let k = 1; k <= totalCols; k++) { const cell = wsT.getCell(curR, k); cell.border = bd; cell.font = { size: 9.5, bold: k === 3 || k === 8 || k === totalCols }; if (k === 3 || k === totalCols - 1) cell.alignment = { horizontal: k === 3 ? 'left' : 'center' }; else if (!cell.alignment) cell.alignment = { horizontal: 'center' }; }
+        curR++;
+      });
+      wsT.mergeCells(curR, 2, curR, 4);
+      wsT.getCell(curR, 2).value = `TỔNG ${sh} (${list.length} LD)`;
+      wsT.getCell(curR, 8).value = { formula: `SUM(H${startSh}:H${curR - 1})`, result: list.reduce((s, o) => s + o.mAllow, 0) };
+      wsT.getCell(curR, 8).numFmt = '#,##0';
+      let wc = 9;
+      d.weeks.forEach(w => {
+        const colL = wsT.getColumn(wc + 2).letter;
+        wsT.getCell(curR, wc + 2).value = { formula: `SUM(${colL}${startSh}:${colL}${curR - 1})`, result: list.reduce((s, o) => s + o.wkStats[w].allow, 0) };
+        wsT.getCell(curR, wc + 2).numFmt = '#,##0';
+        wc += 3;
+      });
+      const lastL = wsT.getColumn(totalCols).letter;
+      wsT.getCell(curR, totalCols).value = { formula: `SUM(${lastL}${startSh}:${lastL}${curR - 1})`, result: list.reduce((s, o) => s + o.dAllow, 0) };
+      wsT.getCell(curR, totalCols).numFmt = '#,##0';
+      for (let k = 1; k <= totalCols; k++) { const cell = wsT.getCell(curR, k); cell.fill = xlFill('FFE2EFDA'); cell.font = { bold: true, size: 9.5 }; cell.border = bd; }
+      curR++;
+    });
+
+    wsT.mergeCells(curR, 1, curR, 4);
+    wsT.getCell(curR, 1).value = 'TỔNG CỘNG (A + C)';
+    wsT.getCell(curR, 8).value = d.totals.monthAllow; wsT.getCell(curR, 8).numFmt = '#,##0';
+    wsT.getCell(curR, totalCols).value = d.totals.dayAllow; wsT.getCell(curR, totalCols).numFmt = '#,##0';
+    for (let k = 1; k <= totalCols; k++) { const cell = wsT.getCell(curR, k); cell.fill = xlFill('FFD9F2D0'); cell.font = { bold: true, size: 10 }; cell.border = bd; }
+
+    wsT.getColumn(1).width = 6; wsT.getColumn(2).width = 5; wsT.getColumn(3).width = 21; wsT.getColumn(4).width = 11;
+    for (let k = 5; k <= totalCols; k++) wsT.getColumn(k).width = 9;
+    wsT.getColumn(totalCols - 1).width = 13;
+  }
+
+  // 6: Note (4 approval boxes matching Excel Note!B17:M24)
+  const wsN = wb.addWorksheet('Note');
+  const spans = [[2, 4], [5, 7], [8, 10], [11, 13]];
+  spans.forEach(([c1, c2], idx) => {
+    const sg = sigs[idx] || { role: '', name: '' };
+    wsN.mergeCells(17, c1, 17, c2);
+    wsN.mergeCells(18, c1, 24, c2);
+    wsN.getCell(17, c1).value = sg.role;
+    wsN.getCell(17, c1).font = { name: 'Times New Roman', size: 12, bold: true };
+    wsN.getCell(17, c1).fill = xlFill('FFF8FAFC');
+    wsN.getCell(17, c1).alignment = { horizontal: 'center', vertical: 'middle' };
+    wsN.getCell(18, c1).value = sg.name || '';
+    wsN.getCell(18, c1).font = { name: 'Times New Roman', size: 12, bold: true };
+    wsN.getCell(18, c1).alignment = { horizontal: 'center', vertical: 'bottom' };
+    for (let rr = 17; rr <= 24; rr++) for (let cc = c1; cc <= c2; cc++) wsN.getCell(rr, cc).border = xlThinBorder();
+  });
+
+  const [yS, mS, dS] = dt.split('-');
+  await downloadWorkbook(wb, `Danh_gia_Leader_IST-PRO-012_M${parseInt(mS, 10)}_${dS}-${mS}-${yS}.xlsx`);
+  showToast(`📗 Đã xuất Excel chuẩn IST-PRO-012 (6 sheet: Form IN Ca A, Form IN Ca C, Database, LD update, Tổng hợp, Note)!`);
+}
+
+async function exportAssyWorkbookXlsx() {
+  const ExcelJS = await ensureExcelJS();
+  const selDate = document.getElementById('rptDateSelect')?.value || state.assy.map(r => r.date).sort().pop() || new Date().toISOString().slice(0, 10);
+  const cmpDate = document.getElementById('cmpDateSelect')?.value || state.stAuto.map(r => r.date).sort().pop() || selDate;
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'ASSY/AUTO Report WebApp';
+  wb.created = new Date();
+  const bd = xlThinBorder();
+
+  // Sheet 1: Báo cáo ASSY
+  const periodsA = buildDynamicPeriods(state.assy, selDate, document.getElementById('rptWeekSelect')?.value || 'AUTO', document.getElementById('rptWeekCmp')?.value || '');
+  const wsA = wb.addWorksheet('Báo cáo ASSY', { pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 1 } });
+  const totColsA = 1 + periodsA.length * 6;
+  wsA.mergeCells(1, 1, 1, totColsA);
+  wsA.getCell(1, 1).value = `BÁO CÁO SẢN LƯỢNG OUTPUT CHUYỀN LẮP RÁP (ASSY) — ĐẾN ${fmtDateVN(selDate)}`;
+  wsA.getCell(1, 1).font = { bold: true, size: 15, color: { argb: 'FF0B2E59' } };
+  wsA.getCell(1, 1).alignment = { horizontal: 'center', vertical: 'middle' };
+  wsA.getRow(1).height = 28;
+  wsA.getCell(2, 1).value = 'Ca'; wsA.getCell(3, 1).value = '';
+  wsA.mergeCells(2, 1, 3, 1); wsA.getCell(2, 1).fill = xlFill('FFE2E8F0'); wsA.getCell(2, 1).font = { bold: true }; wsA.getCell(2, 1).alignment = { horizontal: 'center', vertical: 'middle' };
+  const pCols = { m_prev: 'FFD9F2D0', m_curr: 'FFE2EFDA', w_prev: 'FFE0F2FE', w_curr: 'FFFCE4D6', d_prev: 'FFF1F5F9', d_curr: 'FFE4EAD6' };
+  periodsA.forEach((p, pi) => {
+    const c0 = 2 + pi * 6;
+    wsA.mergeCells(2, c0, 2, c0 + 5);
+    wsA.getCell(2, c0).value = p.title; wsT_fill(wsA.getCell(2, c0), pCols[p.id] || 'FFE2E8F0');
+    wsA.getCell(2, c0).font = { bold: true }; wsA.getCell(2, c0).alignment = { horizontal: 'center' };
+    ['Model', 'Line', 'WT', 'SL', 'UPH', 'ST%'].forEach((t, i) => { const c = wsA.getCell(3, c0 + i); c.value = t; c.fill = xlFill('FFF8FAFC'); c.font = { bold: true, size: 9.5 }; c.alignment = { horizontal: 'center' }; });
+  });
+  for (let rr = 1; rr <= 3; rr++) for (let cc = 1; cc <= totColsA; cc++) wsA.getCell(rr, cc).border = bd;
+  let rIdx = 4;
+  [['TOTAL\nNGÀY', null, 'FFE2EFDA'], ['Ca A', 'Ca A', 'FFDBEAFE'], ['Ca C', 'Ca C', 'FFEDE9FE']].forEach(([lbl, sh, bg]) => {
+    const secs = periodsA.map(p => groupAssyRows(sh ? p.rows.filter(r => normShift(r.shift) === sh) : p.rows));
+    const nR = Math.max(...secs.map(s => s.items.length), 1);
+    wsA.mergeCells(rIdx, 1, rIdx + nR, 1);
+    wsA.getCell(rIdx, 1).value = lbl; wsA.getCell(rIdx, 1).fill = xlFill(bg); wsA.getCell(rIdx, 1).font = { bold: true }; wsA.getCell(rIdx, 1).alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    secs.forEach((t, pi) => {
+      const c0 = 2 + pi * 6;
+      wsA.getCell(rIdx, c0).value = 'TOTAL'; wsA.getCell(rIdx, c0 + 2).value = t.totalWt; wsA.getCell(rIdx, c0 + 2).numFmt = '0.00';
+      wsA.getCell(rIdx, c0 + 3).value = t.totalProd; wsA.getCell(rIdx, c0 + 3).numFmt = '#,##0';
+      wsA.getCell(rIdx, c0 + 4).value = t.totalUph !== null ? Math.round(t.totalUph) : '';
+      wsA.getCell(rIdx, c0 + 5).value = t.stAll.val !== null ? t.stAll.val : ''; wsA.getCell(rIdx, c0 + 5).numFmt = '0%';
+      const sc = xlStColors(t.stAll.val); if (sc) wsA.getCell(rIdx, c0 + 5).fill = xlFill(sc.bg);
+      for (let k = 0; k < 6; k++) { const cell = wsA.getCell(rIdx, c0 + k); cell.font = { bold: true, size: 9.5 }; if (k < 5) cell.fill = xlFill('FFF1F5F9'); cell.border = bd; }
+    });
+    wsA.getCell(rIdx, 1).border = bd;
+    rIdx++;
+    for (let i = 0; i < nR; i++) {
+      secs.forEach((t, pi) => {
+        const c0 = 2 + pi * 6; const it = t.items[i];
+        if (it) {
+          wsA.getCell(rIdx, c0).value = it.model; wsA.getCell(rIdx, c0 + 1).value = it.line;
+          wsA.getCell(rIdx, c0 + 2).value = it.wt; wsA.getCell(rIdx, c0 + 2).numFmt = '0.00';
+          wsA.getCell(rIdx, c0 + 3).value = it.prod; wsA.getCell(rIdx, c0 + 3).numFmt = '#,##0';
+          wsA.getCell(rIdx, c0 + 4).value = Math.round(it.uphAvg);
+          wsA.getCell(rIdx, c0 + 5).value = it.st !== null ? it.st : ''; wsA.getCell(rIdx, c0 + 5).numFmt = '0%';
+          const sc = xlStColors(it.st); if (sc) wsA.getCell(rIdx, c0 + 5).fill = xlFill(sc.bg);
+        }
+        for (let k = 0; k < 6; k++) { const cell = wsA.getCell(rIdx, c0 + k); cell.border = bd; cell.font = { size: 9.5, bold: k === 0 }; }
+      });
+      rIdx++;
+    }
+  });
+  wsA.getColumn(1).width = 9;
+  for (let k = 2; k <= totColsA; k++) wsA.getColumn(k).width = (k - 2) % 6 === 0 ? 13 : ((k - 2) % 6 === 1 ? 10 : 8);
+
+  // Sheet 2: So Sánh ASSY_AUTO
+  const periodsC = buildDynamicPeriods(state.stAuto, cmpDate, document.getElementById('cmpWeekSelect')?.value || 'AUTO', document.getElementById('cmpWeekCmp')?.value || '');
+  const wsC = wb.addWorksheet('So Sánh ASSY_AUTO', { pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 1 } });
+  const totColsC = 1 + periodsC.length * 6;
+  wsC.mergeCells(1, 1, 1, totColsC);
+  wsC.getCell(1, 1).value = `BÁO CÁO SO SÁNH SẢN LƯỢNG LINE ASSY & LINE AUTO — ĐẾN ${fmtDateVN(cmpDate)}`;
+  wsC.getCell(1, 1).font = { bold: true, size: 15, color: { argb: 'FF0B2E59' } };
+  wsC.getCell(1, 1).alignment = { horizontal: 'center', vertical: 'middle' };
+  wsC.getRow(1).height = 28;
+  wsC.mergeCells(2, 1, 3, 1); wsC.getCell(2, 1).value = 'Ca'; wsC.getCell(2, 1).fill = xlFill('FFE2E8F0'); wsC.getCell(2, 1).font = { bold: true }; wsC.getCell(2, 1).alignment = { horizontal: 'center', vertical: 'middle' };
+  periodsC.forEach((p, pi) => {
+    const c0 = 2 + pi * 6;
+    wsC.mergeCells(2, c0, 2, c0 + 5); wsC.getCell(2, c0).value = p.title; wsC.getCell(2, c0).fill = xlFill(pCols[p.id] || 'FFE2E8F0'); wsC.getCell(2, c0).font = { bold: true }; wsC.getCell(2, c0).alignment = { horizontal: 'center' };
+    ['Model', 'Line', 'WT', 'SL', 'UPH', 'ST%'].forEach((t, i) => { const c = wsC.getCell(3, c0 + i); c.value = t; c.fill = xlFill('FFF8FAFC'); c.font = { bold: true, size: 9.5 }; c.alignment = { horizontal: 'center' }; });
+  });
+  for (let rr = 1; rr <= 3; rr++) for (let cc = 1; cc <= totColsC; cc++) wsC.getCell(rr, cc).border = bd;
+  const calcGrp = (rows, g) => { let p=0,s=0; for(const r of rows){ if((r.group||'').toUpperCase()!==g) continue; const u=lookupUPH(r.model); if(r.wt>0&&u){p+=+r.prod;s+=+r.wt*u;} } return s>0?p/s:null; };
+  let rc = 4;
+  [['Tổng', null, 'FFE2EFDA'], ['Ca A', 'Ca A', 'FFDBEAFE'], ['Ca C', 'Ca C', 'FFEDE9FE']].forEach(([lbl, sh, bg]) => {
+    const arrs = periodsC.map(p => groupCompareRows(sh ? p.rows.filter(r => normShift(r.shift) === sh) : p.rows));
+    const nR = Math.max(...arrs.map(a => a.length), 1);
+    wsC.mergeCells(rc, 1, rc + nR + 2, 1); wsC.getCell(rc, 1).value = lbl; wsC.getCell(rc, 1).fill = xlFill(bg); wsC.getCell(rc, 1).font = { bold: true }; wsC.getCell(rc, 1).alignment = { horizontal: 'center', vertical: 'middle' };
+    for (let i = 0; i < nR; i++) {
+      arrs.forEach((a, pi) => {
+        const c0 = 2 + pi * 6; const v = a[i];
+        if (v) {
+          wsC.getCell(rc, c0).value = v.model; wsC.getCell(rc, c0 + 1).value = `${v.line} ${v.group}`;
+          wsC.getCell(rc, c0 + 2).value = v.wt; wsC.getCell(rc, c0 + 2).numFmt = '0.00';
+          wsC.getCell(rc, c0 + 3).value = v.prod; wsC.getCell(rc, c0 + 3).numFmt = '#,##0';
+          wsC.getCell(rc, c0 + 4).value = Math.round(v.uph);
+          wsC.getCell(rc, c0 + 5).value = v.st !== null ? v.st : ''; wsC.getCell(rc, c0 + 5).numFmt = '0%';
+          const sc = xlStColors(v.st); if (sc) wsC.getCell(rc, c0 + 5).fill = xlFill(sc.bg);
+        }
+        for (let k = 0; k < 6; k++) { wsC.getCell(rc, c0 + k).border = bd; wsC.getCell(rc, c0 + k).font = { size: 9.5, bold: k === 0 }; }
+      });
+      rc++;
+    }
+    ['ASSY', 'AUTO'].forEach(g => {
+      periodsC.forEach((p, pi) => {
+        const c0 = 2 + pi * 6; const v = calcGrp(sh ? p.rows.filter(r => normShift(r.shift) === sh) : p.rows, g);
+        wsC.mergeCells(rc, c0, rc, c0 + 4); wsC.getCell(rc, c0).value = `ST ${g} %`; wsC.getCell(rc, c0).alignment = { horizontal: 'right' };
+        wsC.getCell(rc, c0 + 5).value = v !== null ? v : ''; wsC.getCell(rc, c0 + 5).numFmt = '0.00%';
+        const sc = xlStColors(v); if (sc) wsC.getCell(rc, c0 + 5).fill = xlFill(sc.bg);
+        for (let k = 0; k < 6; k++) { wsC.getCell(rc, c0 + k).border = bd; wsC.getCell(rc, c0 + k).font = { bold: true, size: 9.5 }; }
+      });
+      rc++;
+    });
+    periodsC.forEach((p, pi) => {
+      const c0 = 2 + pi * 6; const pr = sh ? p.rows.filter(r => normShift(r.shift) === sh) : p.rows;
+      const a = calcGrp(pr, 'ASSY'), u = calcGrp(pr, 'AUTO'); const g = (a !== null && u !== null) ? (u - a) * 100 : null;
+      wsC.mergeCells(rc, c0, rc, c0 + 4); wsC.getCell(rc, c0).value = 'GAP (điểm %)'; wsC.getCell(rc, c0).alignment = { horizontal: 'right' };
+      wsC.getCell(rc, c0 + 5).value = g !== null ? +g.toFixed(2) : '';
+      wsC.getCell(rc, c0 + 5).font = { bold: true, size: 9.5, color: { argb: g >= 0 ? 'FF15803D' : 'FFB91C1C' } };
+      for (let k = 0; k < 6; k++) wsC.getCell(rc, c0 + k).border = bd;
+    });
+    rc++;
+  });
+  wsC.getColumn(1).width = 7;
+  for (let k = 2; k <= totColsC; k++) wsC.getColumn(k).width = (k - 2) % 6 === 0 ? 13 : ((k - 2) % 6 === 1 ? 13 : 8);
+
+  // Sheet 3: Data ASSY
+  const wsDA = wb.addWorksheet('Data ASSY', { views: [{ state: 'frozen', ySplit: 1 }] });
+  wsDA.addRow(['Month', 'Week', 'Date', 'Shift', 'Line', 'Model', 'Working time (h)', 'Prod result (pcs)', 'UPH Avg', 'UPH 100%', 'ST %']);
+  wsDA.getRow(1).eachCell(c => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = xlFill('FF0B2E59'); c.border = bd; c.alignment = { horizontal: 'center' }; });
+  state.assy.forEach(r => {
+    const u = lookupUPH(r.model); const avg = r.wt > 0 ? r.prod / r.wt : 0; const st = (r.wt > 0 && u) ? avg / u : null;
+    const row = wsDA.addRow(['M' + parseInt(r.date.split('-')[1], 10), fmtWeek(r.date), xlIsoToDate(r.date), normShift(r.shift), r.line, r.model, r.wt, r.prod, +avg.toFixed(2), u || '', st !== null ? st : '']);
+    row.getCell(3).numFmt = 'dd/mm/yyyy'; row.getCell(8).numFmt = '#,##0'; row.getCell(11).numFmt = '0.0%';
+  });
+  wsDA.autoFilter = `A1:K${state.assy.length + 1}`;
+
+  // Sheet 4: Data ST AUTO
+  const wsDS = wb.addWorksheet('Data ST AUTO', { views: [{ state: 'frozen', ySplit: 1 }] });
+  wsDS.addRow(['Month', 'Week', 'Date', 'Shift', 'Line', 'Group', 'Model', 'Working time (h)', 'Prod result (pcs)', 'UPH 100%', 'SL chuẩn (EA)', 'ST %']);
+  wsDS.getRow(1).eachCell(c => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = xlFill('FF0B2E59'); c.border = bd; c.alignment = { horizontal: 'center' }; });
+  state.stAuto.forEach(r => {
+    const u = lookupUPH(r.model); const stdQ = u ? +(r.wt * u).toFixed(1) : ''; const st = (r.wt > 0 && u) ? r.prod / (r.wt * u) : null;
+    const row = wsDS.addRow(['M' + parseInt(r.date.split('-')[1], 10), fmtWeek(r.date), xlIsoToDate(r.date), normShift(r.shift), r.line, r.group, r.model, r.wt, r.prod, u || '', stdQ, st !== null ? st : '']);
+    row.getCell(3).numFmt = 'dd/mm/yyyy'; row.getCell(9).numFmt = '#,##0'; row.getCell(12).numFmt = '0.0%';
+  });
+  wsDS.autoFilter = `A1:L${state.stAuto.length + 1}`;
+
+  // Sheet 5: UPH TARGET
+  const wsU = wb.addWorksheet('UPH TARGET', { views: [{ state: 'frozen', ySplit: 1 }] });
+  wsU.addRow(['Model', 'Code', 'Type', 'MP Total', 'T/T chuẩn (s)', 'UPH 100%', 'UPH 60%']);
+  wsU.getRow(1).eachCell(c => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = xlFill('FF0B2E59'); c.border = bd; c.alignment = { horizontal: 'center' }; });
+  state.uph.forEach(u => wsU.addRow([u.model, u.code || '', u.type || '', u.mpTotal ?? '', u.ttStd ?? '', u.uph100 ?? '', u.uph60 ?? '']));
+
+  const [yS, mS, dS] = selDate.split('-');
+  await downloadWorkbook(wb, `Bao_cao_san_luong_ASSY_AUTO_${dS}-${mS}-${yS}.xlsx`);
+  showToast('📗 Đã xuất Excel Báo cáo ASSY & So Sánh (5 sheet có format chuẩn)!');
+}
+
+function wsT_fill(cell, argb) { cell.fill = xlFill(argb); }
+
+async function exportFormattedExcel(kind) {
+  try {
+    showToast('⏳ Đang tạo file Excel (.xlsx) có format & công thức...');
+    const target = kind || (document.getElementById('tab-leader')?.classList.contains('active') ? 'leader' : 'assy');
+    if (target === 'leader') await exportLeaderWorkbookXlsx();
+    else await exportAssyWorkbookXlsx();
+  } catch (e) {
+    showToast('⚠ Lỗi xuất Excel: ' + e.message);
+    console.error(e);
+  }
 }
 
 function exportExcelArchive() {
