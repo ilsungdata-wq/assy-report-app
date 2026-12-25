@@ -82,7 +82,8 @@ function buildLeaderKpiSheetRows(rows, idMap) {
     const mo = 'M' + parseInt(r.date.split('-')[1], 10);
     const yr = parseInt(r.date.split('-')[0], 10);
     const empId = idMap[r.leader.toLowerCase()] || '';
-    return [r.date, r.shift, r.leader, r.line, Number(r.b3) || 0, Number(r.nor) || 0, hsVal, oqcVal, effKpi, pts, resHs, resCl, allow, wk, mo, yr, empId];
+    const signVal = String(r.sign || '').trim();
+    return [r.date, r.shift, r.leader, r.line, Number(r.b3) || 0, Number(r.nor) || 0, hsVal, oqcVal, effKpi, pts, resHs, resCl, allow, wk, mo, yr, empId, signVal];
   });
 }
 function readLeaderMaster(shLD) {
@@ -120,7 +121,7 @@ function readPrintSigners(ss) {
 function readLeaderData() {
   const ss = getSS();
   const shLD = ensureSheet(ss, SHEETS.LEADERS, ['Name', 'ID']);
-  const shLK = ensureSheet(ss, SHEETS.LEADER_KPI, ['Date','Shift','Leader','Line','Block3','Normal','HS','OQC','KPI','Points','ResHS','ResCL','Allowance','Week','Month','Year','EmpID']);
+  const shLK = ensureSheet(ss, SHEETS.LEADER_KPI, ['Date','Shift','Leader','Line','Block3','Normal','HS','OQC','KPI','Points','ResHS','ResCL','Allowance','Week','Month','Year','EmpID','LeaderSign']);
   const { leaders } = readLeaderMaster(shLD);
   const vals = shLK.getDataRange().getValues();
   const leaderKpi = [];
@@ -139,6 +140,7 @@ function readLeaderData() {
       nor: Number(r[5]) || 0,
       hs: r[6] === '' || r[6] === null ? null : Number(r[6]),
       oqc: r[7] === '' || r[7] === null ? null : Number(r[7]),
+      sign: String(r[17] || '').trim(),
     });
   }
   const signers = readPrintSigners(ss);
@@ -550,7 +552,7 @@ function syncLeaderRunsFromErp(dateFrom, dateTo, opts) {
     let blockedCount = 0;
     if (shouldSave && built.length) {
       const shLD = ensureSheet(ss, SHEETS.LEADERS, ['Name', 'ID']);
-      const shLK = ensureSheet(ss, SHEETS.LEADER_KPI, ['Date','Shift','Leader','Line','Block3','Normal','HS','OQC','KPI','Points','ResHS','ResCL','Allowance','Week','Month','Year','EmpID']);
+      const shLK = ensureSheet(ss, SHEETS.LEADER_KPI, ['Date','Shift','Leader','Line','Block3','Normal','HS','OQC','KPI','Points','ResHS','ResCL','Allowance','Week','Month','Year','EmpID','LeaderSign']);
       const { idMap } = readLeaderMaster(shLD);
       const ldToAdd = [];
       for (const k in newLeaders) {
@@ -581,11 +583,12 @@ function syncLeaderRunsFromErp(dateFrom, dateTo, opts) {
 
       const replaceKeys = {};
       for (const r of targetBuilt) replaceKeys[`${r.date}|${r.shift}`] = true;
-      const keep = [allVals[0]];
+      const hdrRow = allVals[0].slice(); while (hdrRow.length < 18) hdrRow.push('LeaderSign');
+      const keep = [hdrRow];
       for (let i = 1; i < allVals.length; i++) {
         const d = fmtDateISO(allVals[i][0]);
         const s = normShift(allVals[i][1]);
-        if (!replaceKeys[`${d}|${s}`]) keep.push(allVals[i]);
+        if (!replaceKeys[`${d}|${s}`]) { const rr = allVals[i].slice(); while (rr.length < keep[0].length) rr.push(''); keep.push(rr.slice(0, keep[0].length)); }
       }
 
       const computed = buildLeaderKpiSheetRows(targetBuilt, idMap);
@@ -823,7 +826,7 @@ function doPost(e) {
     if (action === 'saveLeaderShift' || action === 'bulkLeader' || action === 'saveLeaderMaster' || action === 'deleteLeaderMaster') {
       const ssL = getSS();
       const shLD = ensureSheet(ssL, SHEETS.LEADERS, ['Name', 'ID']);
-      const shLK = ensureSheet(ssL, SHEETS.LEADER_KPI, ['Date','Shift','Leader','Line','Block3','Normal','HS','OQC','KPI','Points','ResHS','ResCL','Allowance','Week','Month','Year','EmpID']);
+      const shLK = ensureSheet(ssL, SHEETS.LEADER_KPI, ['Date','Shift','Leader','Line','Block3','Normal','HS','OQC','KPI','Points','ResHS','ResCL','Allowance','Week','Month','Year','EmpID','LeaderSign']);
       const { idMap } = readLeaderMaster(shLD);
 
       if (action === 'saveLeaderMaster') {
@@ -867,14 +870,16 @@ function doPost(e) {
           nor: Number(r.nor) || 0,
           hs: r.hs === '' || r.hs === null || r.hs === undefined ? null : Number(r.hs),
           oqc: r.oqc === '' || r.oqc === null || r.oqc === undefined ? null : Number(r.oqc),
+          sign: String(r.sign || '').trim(),
         })).filter(r => r.leader && r.line);
         if (!dateVal) return jsonOut({ error: 'Thiếu ngày' });
         const allVals = shLK.getDataRange().getValues();
-        const keep = [allVals[0]];
+        const hdrRow = allVals[0].slice(); while (hdrRow.length < 18) hdrRow.push('LeaderSign');
+      const keep = [hdrRow];
         for (let i = 1; i < allVals.length; i++) {
           const d = fmtDateISO(allVals[i][0]);
           const s = normShift(allVals[i][1]);
-          if (!(d === dateVal && s === shiftVal)) keep.push(allVals[i]);
+          if (!(d === dateVal && s === shiftVal)) { const rr = allVals[i].slice(); while (rr.length < keep[0].length) rr.push(''); keep.push(rr.slice(0, keep[0].length)); }
         }
         const computed = buildLeaderKpiSheetRows(inRows, idMap);
         for (const cr of computed) keep.push(cr);
@@ -895,12 +900,13 @@ function doPost(e) {
           nor: Number(r.nor) || 0,
           hs: r.hs === '' || r.hs === null || r.hs === undefined ? null : Number(r.hs),
           oqc: r.oqc === '' || r.oqc === null || r.oqc === undefined ? null : Number(r.oqc),
+          sign: String(r.sign || '').trim(),
         })).filter(r => r.date && r.leader && r.line);
         if (inRows.length) {
           const computed = buildLeaderKpiSheetRows(inRows, idMap);
           const startR = shLK.getLastRow() + 1;
           if (startR + computed.length > shLK.getMaxRows()) shLK.insertRowsAfter(shLK.getMaxRows(), startR + computed.length - shLK.getMaxRows() + 50);
-          shLK.getRange(startR, 1, computed.length, 17).setValues(computed);
+          shLK.getRange(startR, 1, computed.length, computed[0].length).setValues(computed);
           bumpRev();
           return jsonOut({ ok: true, added: computed.length });
         }

@@ -468,7 +468,10 @@
     padding-right: 5px; white-space: nowrap; flex-shrink: 0; user-select: none;
   }
   .xl-grid td.xl-money { text-align: right; padding-right: 7px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .xl-grid td.xl-sign { font-size: 10.5px; color: #64748b; padding: 0 4px; }
+  .xl-grid td.xl-sign { font-size: 10.5px; color: #64748b; padding: 0; }
+.xl-sign-wrap { display: flex; align-items: center; width: 100%; height: 100%; min-height: 32px; gap: 2px; }
+  .xl-sign-inp { flex: 1; min-width: 0; text-align: left; padding-left: 5px; font-size: 11.5px; }
+  .lc-b3tag { flex-shrink: 0; padding-right: 3px; white-space: nowrap; }
   .xl-grid td.xl-auto { font-variant-numeric: tabular-nums; padding: 0 3px; }
   .xl-grid td.st-green { background: #d9f2d0 !important; color: #064e3b !important; }
   .xl-grid td.st-orange { background: #fed7aa !important; color: #9a3412 !important; }
@@ -922,7 +925,7 @@
               <table class="xl-grid">
                 <colgroup>
                   <col style="width:36px">
-                  <col style="width:215px">
+                  <col style="width:198px">
                   <col style="width:92px">
                   <col style="width:58px">
                   <col style="width:56px">
@@ -933,7 +936,7 @@
                   <col style="width:62px">
                   <col style="width:64px">
                   <col style="width:88px">
-                  <col style="width:128px">
+                  <col style="width:148px">
                   <col style="width:28px">
                 </colgroup>
                 <thead>
@@ -3280,7 +3283,7 @@ function loadLeaderShiftIntoGrid() {
   if (typeof updateLeaderErpBadge === 'function') updateLeaderErpBadge();
   ldGridRows = leaderState.leaderKpi
     .filter(r => r.date === dt && normShift(r.shift) === sh)
-    .map(r => ({ date: dt, shift: sh, leader: r.leader, line: r.line, b3: r.b3, nor: r.nor, hs: r.hs !== null ? +(r.hs*100).toFixed(2) : '', oqc: r.oqc !== null ? +(r.oqc*100).toFixed(2) : '' }));
+    .map(r => ({ date: dt, shift: sh, leader: r.leader, line: r.line, b3: r.b3, nor: r.nor, hs: r.hs !== null ? +(r.hs*100).toFixed(2) : '', oqc: r.oqc !== null ? +(r.oqc*100).toFixed(2) : '', sign: r.sign || '' }));
   ldDirty = false;
   renderLeaderGrid();
 }
@@ -3291,7 +3294,7 @@ function copyLeaderPrevShift() {
   const pDs = [...new Set(cands.map(r=>r.date))].sort();
   if (!pDs.length) { showToast('⚠ Chưa có dữ liệu ca trước'); return; }
   const lastD = pDs[pDs.length-1];
-  ldGridRows = cands.filter(r=>r.date===lastD).map(r => ({ date: dt, shift: sh, leader: r.leader, line: r.line, b3: r.b3, nor: r.nor, hs: '', oqc: '' }));
+  ldGridRows = cands.filter(r=>r.date===lastD).map(r => ({ date: dt, shift: sh, leader: r.leader, line: r.line, b3: r.b3, nor: r.nor, hs: '', oqc: '', sign: '' }));
   ldDirty = true;
   renderLeaderGrid();
   showToast(`📋 Đã lấy ${ldGridRows.length} dòng Leader từ ${fmtDateVN(lastD)} (${sh})!`);
@@ -3395,7 +3398,7 @@ function autoFillLeaderHsFromAssy() {
 function addLeaderGridRow(focusColIdx=null) {
   const dt = document.getElementById('ldInpDate').value;
   const sh = document.getElementById('ldInpShift').value;
-  ldGridRows.push({ date: dt, shift: sh, leader: '', line: '', b3: 0, nor: 1, hs: '', oqc: '' });
+  ldGridRows.push({ date: dt, shift: sh, leader: '', line: '', b3: 0, nor: 1, hs: '', oqc: '', sign: '' });
   ldDirty = true;
   renderLeaderGrid();
   const tbody = document.getElementById('ldGridBody');
@@ -3468,7 +3471,7 @@ function updateLeaderGridCell(idx, field, val) {
     tr.querySelector('.lc-pts').textContent = eRow.pts.toFixed(1);
     tr.querySelector('.lc-rhs').innerHTML = `<span style="font-weight:700;color:${eRow.resHs==='Pass'?'#15803d':'#b91c1c'}">${eRow.resHs}</span>`;
     tr.querySelector('.lc-rcl').innerHTML = `<span style="font-weight:700;color:${eRow.resCl==='Pass'?'#15803d':'#b91c1c'}">${eRow.resCl}</span>`;
-    tr.querySelector('.lc-rule').innerHTML = eRow.ruleStatus==='single_b3' ? '<span class="ld-b3-warn">Chỉ 1 B3 (0đ)</span>' : (eRow.ruleStatus==='b3_ok' ? '<span class="ld-b3-ok">≥2 B3 ✓</span>' : '');
+    const b3t = tr.querySelector('.lc-b3tag'); if (b3t) b3t.innerHTML = eRow.ruleStatus==='single_b3' ? '<span class="ld-b3-warn">Chỉ 1 B3 (0đ)</span>' : (eRow.ruleStatus==='b3_ok' ? '<span class="ld-b3-ok">≥2 B3 ✓</span>' : '');
     tr.querySelector('.lc-allow').textContent = fmtVnd(eRow.allow);
     tr.classList.toggle('row-dup', !!eRow.singleB3);
   });
@@ -3495,7 +3498,7 @@ function renderLeaderGrid() {
   const sh = document.getElementById('ldInpShift').value;
   const ev = evalLeaderRows(ldGridRows.map(x => ({ ...x, date: dt, shift: sh, hs: x.hs===''?null:x.hs/100, oqc: x.oqc===''?null:x.oqc/100 })));
   if (!ldGridRows.length) {
-    tbody.innerHTML = '<tr><td colspan="14" style="padding:26px;color:#64748b;font-family:\'Segoe UI\',sans-serif">Chưa có dữ liệu ca này. Bấm <b>"📋 Lấy DS Leader ca trước"</b>, <b>"🔄 Lấy chạy line next.erp"</b> hoặc <b>"+ Thêm dòng"</b>.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="14" style="padding:26px;color:#64748b;font-family:\'Segoe UI\',sans-serif">Chưa có dữ liệu ca này. Bấm <b>"📋 Lấy DS Leader ca trước"</b>, <b>"🔄 Lấy ca này ERP"</b> hoặc <b>"+ Thêm dòng"</b>.</td></tr>';
     updateLeaderGridFoot(ev);
     updateLeaderInputSummary(ev);
     if (typeof syncSignerInputs === 'function') syncSignerInputs();
@@ -3516,7 +3519,7 @@ function renderLeaderGrid() {
       <td class="lc-rhs xl-auto"><span style="font-weight:700;color:${e.resHs==='Pass'?'#15803d':'#b91c1c'}">${e.resHs}</span></td>
       <td class="lc-rcl xl-auto"><span style="font-weight:700;color:${e.resCl==='Pass'?'#15803d':'#b91c1c'}">${e.resCl}</span></td>
       <td class="lc-allow xl-money">${fmtVnd(e.allow)}</td>
-      <td class="lc-rule xl-sign">${e.ruleStatus==='single_b3'?'<span class="ld-b3-warn">Chỉ 1 B3 (0đ)</span>':(e.ruleStatus==='b3_ok'?'<span class="ld-b3-ok">≥2 B3 ✓</span>':'')}</td>
+      <td class="lc-rule xl-sign"><div class="xl-sign-wrap"><input type="text" class="xl-cell-input xl-sign-inp" value="${esc(r.sign||'')}" placeholder="Ký / ghi chú..." oninput="updateLeaderGridCell(${i},'sign',this.value)"><span class="lc-b3tag">${e.ruleStatus==='single_b3'?'<span class="ld-b3-warn">Chỉ 1 B3 (0đ)</span>':(e.ruleStatus==='b3_ok'?'<span class="ld-b3-ok">≥2 B3 ✓</span>':'')}</span></div></td>
       <td class="no-print"><button type="button" class="xl-del-btn" onclick="deleteLeaderGridRow(${i})" title="Xóa dòng">✕</button></td>
     </tr>`;
   }).join('');
@@ -3535,6 +3538,7 @@ async function saveLeaderShiftBatch() {
     nor: Number(r.nor) || 0,
     hs: r.hs === '' ? null : +(Number(r.hs) / 100).toFixed(6),
     oqc: r.oqc === '' ? null : +(Number(r.oqc) / 100).toFixed(6),
+    sign: String(r.sign || '').trim(),
   })).filter(r => r.leader && r.line);
   try {
     showToast('⏳ Đang lưu Đánh giá Leader...');
@@ -3667,7 +3671,7 @@ function buildOneShiftSlipHtml(dt, shiftLbl, sigs, printedAt) {
       <td style="font-weight:700;color:${r.resHs === 'Pass' ? '#15803d' : '#b91c1c'}">${r.resHs}</td>
       <td style="font-weight:700;color:${r.resCl === 'Pass' ? '#15803d' : '#b91c1c'}">${r.resCl}</td>
       <td class="slip-money">${fmtVnd(r.allow)}</td>
-      <td class="slip-sign">${r.singleB3 ? 'Chỉ 1 B3 (0đ)' : ''}</td>
+      <td class="slip-sign" style="color:${r.singleB3?'#9a3412':'#0f172a'}">${r.singleB3 ? '<b>Chỉ 1 B3 (0đ)</b>' + (r.sign ? '<br>' + esc(r.sign) : '') : esc(r.sign || '')}</td>
     </tr>`).join('') : `<tr><td colspan="13" style="padding:18px;color:#64748b">Chưa có dữ liệu chạy line cho ngày ${esc(fmtDateVN(dt))} (${esc(shiftLbl)}).</td></tr>`;
 
   return `
