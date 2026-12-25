@@ -500,6 +500,40 @@
   .xl-cell-input[type=number]::-webkit-outer-spin-button,
   .xl-cell-input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .xl-cell-input[type=number] { -moz-appearance: textfield; }
+/* ===== PRINT DIRECTLY FROM EXCEL-STYLE FORM IN (NO SEPARATE TAB) ===== */
+  @media print {
+    body.printing-leader-form .panel:not(#tab-leader),
+    body.printing-leader-form #ldPane_summary,
+    body.printing-leader-form #ldPane_master,
+    body.printing-leader-form #ldRuleBar,
+    body.printing-leader-form .xl-sheet-tabs,
+    body.printing-leader-form .xl-erp-pill,
+    body.printing-leader-form .xl-form-foot { display: none !important; }
+    body.printing-leader-form #tab-leader,
+    body.printing-leader-form #ldPane_input { display: block !important; }
+    body.printing-leader-form .xl-form-wrap {
+      border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important;
+    }
+    body.printing-leader-form .xl-grid-scroll { overflow: visible !important; }
+    body.printing-leader-form .xl-grid { min-width: 0 !important; width: 100% !important; }
+    body.printing-leader-form .xl-grid th:last-child,
+    body.printing-leader-form .xl-grid td:last-child,
+    body.printing-leader-form .xl-grid col:last-child { display: none !important; }
+    body.printing-leader-form .xl-grid tbody td { height: 28px !important; font-size: 10.5px !important; }
+    body.printing-leader-form .xl-grid thead th { font-size: 9.8px !important; padding: 4px 2px !important; }
+    body.printing-leader-form .xl-cell-input { font-size: 10.5px !important; padding: 2px 3px !important; min-height: 24px !important; }
+    body.printing-leader-form .xl-cell-input::placeholder,
+    body.printing-leader-form .xl-sig-inp::placeholder { color: transparent !important; }
+    body.printing-leader-form .xl-meta-input {
+      border: none !important; appearance: none !important; -webkit-appearance: none !important;
+      padding: 0 !important; background: transparent !important; width: auto !important;
+    }
+    body.printing-leader-form .xl-meta-input::-webkit-calendar-picker-indicator { display: none !important; }
+    body.printing-leader-form .xl-sig-inp { border: none !important; }
+    body.printing-leader-form .xl-approve-tbl td { height: 64px !important; }
+    body.printing-leader-form .xl-empid { font-size: 8px !important; }
+    body.printing-leader-form .xl-title-bar h2 { font-size: 16px !important; }
+  }
 
 /* ===== PRINT SLIP IST-PRO-012 (EXACT EXCEL FORM IN Ca A / Ca C) ===== */
   .slip-signers-grid { display: grid; grid-template-columns: repeat(4, minmax(140px, 1fr)); gap: 8px; margin-top: 8px; }
@@ -822,7 +856,6 @@
             <div class="ld-subtabs">
               <button class="ld-subtab active" id="ldSub_summary" onclick="setLeaderSubTab('summary')">📊 Tổng hợp KPI</button>
               <button class="ld-subtab" id="ldSub_input" onclick="setLeaderSubTab('input')">⌨ Nhập / Form in ca</button>
-              <button class="ld-subtab" id="ldSub_print" onclick="setLeaderSubTab('print')">🖨 Phiếu in ca</button>
               <button class="ld-subtab" id="ldSub_master" onclick="setLeaderSubTab('master')">👥 Danh sách Leader</button>
             </div>
             <span id="ldLoadPill" class="past-pill">Đang sẵn sàng</span>
@@ -830,7 +863,7 @@
           <div class="erp-action-right">
             <button class="btn btn-green-soft btn-sm" onclick="exportFormattedExcel('leader')" title="Xuất Excel IST-PRO-012 (Form IN Ca A, Form IN Ca C, Database, LD update, Tổng hợp, Note)">📗 Xuất Excel</button>
             <button class="btn btn-zalo btn-sm" onclick="openZaloModal('leader')">📷 Copy ảnh Zalo</button>
-            <button class="btn btn-dark btn-sm" onclick="window.print()">🖨 In / PDF</button>
+            <button class="btn btn-dark btn-sm" onclick="printLeaderTabCurrent()">🖨 In / PDF</button>
             <button class="btn btn-sm" onclick="loadLeaderData(true)" title="Tải lại dữ liệu Đánh giá Leader">↻</button>
           </div>
         </div>
@@ -886,7 +919,7 @@
             <div class="erp-action-right">
               <button class="btn btn-sm" onclick="addLeaderGridRow()">+ Thêm dòng</button>
               <button class="btn btn-danger-soft btn-sm" onclick="clearLeaderDraft()">🗑 Xóa nháp</button>
-              <button class="btn btn-sm" onclick="openLeaderPrintFromInput()" title="Mở phiếu in A4 ngang IST-PRO-012 cho ca đang chọn">🖨 In phiếu ca</button>
+              <button class="btn btn-sm" onclick="printCurrentLeaderForm()" title="In trực tiếp bảng Form IN đang mở (A4 ngang, tự ẩn nút/cột xóa)">🖨 In form này</button>
               <button class="btn btn-dark btn-sm" onclick="saveLeaderShiftBatch()">💾 Lưu dữ liệu</button>
             </div>
           </div>
@@ -992,37 +1025,6 @@
               </div>
             </div>
           </div>
-        </div>
-
-        <!-- SUB 4: PHIẾU IN CA (EXACT EXCEL FORM IN Ca A / Ca C + NOTE SIGNERS) -->
-        <div id="ldPane_print" style="display:none">
-          <div class="erp-card no-print">
-            <div class="erp-row" style="align-items:end;gap:10px;flex-wrap:wrap">
-              <div class="erp-field"><label>Ngày in phiếu</label><input type="date" id="ldPrintDate" onchange="renderLeaderPrintSlip()"></div>
-              <div class="erp-field" style="min-width:155px"><label>Ca in</label>
-                <select id="ldPrintShift" onchange="renderLeaderPrintSlip()">
-                  <option value="Ca A">Ca A</option>
-                  <option value="Ca C">Ca C</option>
-                  <option value="BOTH">Cả 2 ca (2 trang A4)</option>
-                </select>
-              </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-left:auto">
-                <button type="button" class="btn btn-sm" onclick="savePrintSigners()">💾 Lưu mặc định người ký</button>
-                <button type="button" class="btn btn-dark btn-sm" onclick="printLeaderSlip()">🖨 In phiếu / PDF (A4 ngang)</button>
-              </div>
-            </div>
-            <div style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px">
-              <div style="font-size:11.5px;font-weight:700;color:#334155">✍ Người in ấn &amp; Chữ ký phê duyệt trên phiếu (giống sheet Note Excel — sửa trực tiếp trước khi in):</div>
-              <div class="slip-signers-grid">
-                <div class="erp-field" style="min-width:0"><label id="sigLbl_0">Người Lập (Người in phiếu)</label><input type="text" id="sig_0" placeholder="Nhập tên người in phiếu..." oninput="onSignerInput(0,this.value)"></div>
-                <div class="erp-field" style="min-width:0"><label id="sigLbl_1">Kiểm Tra</label><input type="text" id="sig_1" placeholder="Tên người kiểm tra..." oninput="onSignerInput(1,this.value)"></div>
-                <div class="erp-field" style="min-width:0"><label id="sigLbl_2">Part Leader Inno</label><input type="text" id="sig_2" placeholder="Tên Part Leader Inno..." oninput="onSignerInput(2,this.value)"></div>
-                <div class="erp-field" style="min-width:0"><label id="sigLbl_3">Phê Duyệt</label><input type="text" id="sig_3" placeholder="Tên người phê duyệt..." oninput="onSignerInput(3,this.value)"></div>
-              </div>
-              <div style="font-size:11px;color:#64748b;margin-top:4px">Tên <b>Người Lập / Người in phiếu</b> được tự nhớ trên trình duyệt này. Bấm <b>"💾 Lưu mặc định người ký"</b> để đồng bộ cho các máy khác qua Google Sheets.</div>
-            </div>
-          </div>
-          <div id="ldPrintPreview"></div>
         </div>
 
         <!-- SUB 3: DANH SÁCH LEADER -->
@@ -3589,15 +3591,14 @@ function evalLeaderRows(rows) {
 
 function setLeaderSubTab(sub) {
   ldSubTab = sub;
-  ['summary', 'input', 'print', 'master'].forEach(k => {
+  ['summary', 'input', 'master'].forEach(k => {
     document.getElementById('ldSub_' + k)?.classList.toggle('active', k === sub);
     const p = document.getElementById('ldPane_' + k);
     if (p) p.style.display = (k === sub) ? 'block' : 'none';
   });
   if (sub === 'summary') renderLeaderSummary();
-  const rb = document.getElementById('ldRuleBar'); if (rb) rb.style.display = (sub === 'input' || sub === 'print') ? 'none' : '';
+  const rb = document.getElementById('ldRuleBar'); if (rb) rb.style.display = (sub === 'input') ? 'none' : '';
   if (sub === 'input') { if (!ldDirty) loadLeaderShiftIntoGrid(); else renderLeaderGrid(); }
-  if (sub === 'print') { syncSignerInputs(); renderLeaderPrintSlip(); }
   if (sub === 'master') renderLeaderMaster();
 }
 
@@ -4183,7 +4184,7 @@ function onSignerInput(idx, val) {
 async function savePrintSigners() {
   const sigs = [0, 1, 2, 3].map(i => ({
     role: (leaderState.signers && leaderState.signers[i]?.role) || DEFAULT_PRINT_SIGNERS[i].role,
-    name: (ldSubTab === 'input' ? (document.getElementById('fsig_' + i)?.value ?? '') : (document.getElementById('sig_' + i)?.value ?? '')).trim(),
+    name: (document.getElementById('fsig_' + i)?.value ?? '').trim(),
   }));
   try { localStorage.setItem(PREPARER_STORAGE_KEY, sigs[0].name); } catch (_) {}
   leaderState.signers = sigs;
@@ -4205,13 +4206,19 @@ async function savePrintSigners() {
 }
 
 function openLeaderPrintFromInput() {
-  const dt = document.getElementById('ldInpDate')?.value || '';
-  const sh = document.getElementById('ldInpShift')?.value || 'Ca A';
-  const pD = document.getElementById('ldPrintDate');
-  const pS = document.getElementById('ldPrintShift');
-  if (pD && dt) pD.value = dt;
-  if (pS) pS.value = sh;
-  setLeaderSubTab('print');
+  printCurrentLeaderForm();
+}
+function printCurrentLeaderForm() {
+  document.body.classList.add('printing-leader-form');
+  setTimeout(() => {
+    try { window.print(); } finally {
+      setTimeout(() => document.body.classList.remove('printing-leader-form'), 400);
+    }
+  }, 60);
+}
+function printLeaderTabCurrent() {
+  if (ldSubTab === 'input') printCurrentLeaderForm();
+  else window.print();
 }
 
 function fmtNowVN() {
@@ -4343,12 +4350,12 @@ function printLeaderSlip() {
 }
 
 window.addEventListener('beforeprint', () => {
-  if (ldSubTab === 'print' && document.getElementById('tab-leader')?.classList.contains('active')) {
-    renderLeaderPrintSlip();
-    document.body.classList.add('printing-leader-slip');
+  if (ldSubTab === 'input' && document.getElementById('tab-leader')?.classList.contains('active')) {
+    document.body.classList.add('printing-leader-form');
   }
 });
 window.addEventListener('afterprint', () => {
+  document.body.classList.remove('printing-leader-form');
   document.body.classList.remove('printing-leader-slip');
 });
 
