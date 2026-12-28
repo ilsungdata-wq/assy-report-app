@@ -290,6 +290,12 @@
   }
   .rpt-table.cmp-compact { font-size: 9.8px; }
   .rpt-table.cmp-compact th, .rpt-table.cmp-compact td { padding: 1.8px 2.5px; }
+  .rpt-table td.cmp-line-assy { background: #eff6ff; text-align: left; padding-left: 4px; padding-right: 3px; }
+  .rpt-table td.cmp-line-auto { background: #fff7ed; text-align: left; padding-left: 4px; padding-right: 3px; }
+  .rpt-table td.cmp-grp-split { border-top: 1.8px solid #334155 !important; }
+  .grp-tag { display: inline-block; font-size: 8.2px; font-weight: 800; padding: 0.5px 3.5px; border-radius: 3px; margin-left: 3px; letter-spacing: 0.2px; vertical-align: middle; }
+  .grp-tag.grp-assy { background: #dbeafe; color: #1d4ed8; }
+  .grp-tag.grp-auto { background: #ffedd5; color: #c2410c; }
   .rpt-table th.sep-left, .rpt-table td.sep-left { border-left: 2.2px solid #0f172a; }
   .rpt-table tr.sec-top td { border-top: 2px solid #0f172a; }
   .rpt-table tr.total-row td { background: var(--rpt-total); font-weight: 700; border-bottom: 1.5px solid #334155; }
@@ -820,6 +826,11 @@
             <select id="cmpWeekSelect" onchange="renderCompareReport()" style="padding:4px 7px;border:1px solid var(--border);border-radius:6px;font-weight:700"></select>
             <span style="font-size:11.5px;font-weight:700;color:#475569">So với:</span>
             <select id="cmpWeekCmp" onchange="renderCompareReport()" style="padding:4px 7px;border:1px solid var(--border);border-radius:6px;font-weight:600"></select>
+            <span style="font-size:11.5px;font-weight:700;color:#475569;margin-left:2px">Sắp xếp:</span>
+            <select id="cmpSortMode" onchange="renderCompareReport()" style="padding:4px 7px;border:1px solid var(--border);border-radius:6px;font-weight:700" title="ASSY → AUTO: gom toàn bộ line ASSY lên trên, AUTO xuống dưới | Theo Model: gom từng Model, trong mỗi Model ASSY trước AUTO">
+              <option value="group" selected>ASSY → AUTO</option>
+              <option value="model">Theo Model</option>
+            </select>
             <button class="btn btn-sm" onclick="selectLatestCmpDate()">Mới nhất</button>
             <span style="font-size:11px;color:var(--muted);margin-left:6px">
               ST%: <span class="st-red" style="padding:0 4px;border-radius:3px">&lt;50% Đỏ</span>
@@ -1376,7 +1387,12 @@ function canonModelKey(md) {
 function shortModelLbl(md) {
   return String(md || '').trim().replace(/\s+/g, ' ').replace(/\s+block\s*3$/i, ' B3');
 }
-function sortCmpItems(arr) {
+function getCmpSortMode() {
+  const el = document.getElementById('cmpSortMode');
+  return el && el.value === 'model' ? 'model' : 'group';
+}
+function sortCmpItems(arr, modeOverride) {
+  const mode = modeOverride || getCmpSortMode();
   const rankModel = m => {
     const k = canonModelKey(m);
     if (k === 's958') return '01_s958';
@@ -1384,10 +1400,18 @@ function sortCmpItems(arr) {
     if (k === 's956') return '03_s956';
     return '10_' + k;
   };
+  const gRank = g => (String(g || '').toUpperCase() === 'ASSY' ? 0 : 1);
+  if (mode === 'model') {
+    return arr.sort((a, b) =>
+      rankModel(a.model).localeCompare(rankModel(b.model)) ||
+      (gRank(a.group) - gRank(b.group)) ||
+      a.line.localeCompare(b.line, 'en', { numeric: true })
+    );
+  }
   return arr.sort((a, b) =>
+    (gRank(a.group) - gRank(b.group)) ||
     rankModel(a.model).localeCompare(rankModel(b.model)) ||
-    a.line.localeCompare(b.line, 'en', { numeric: true }) ||
-    ((a.group === 'ASSY' ? 0 : 1) - (b.group === 'ASSY' ? 0 : 1))
+    a.line.localeCompare(b.line, 'en', { numeric: true })
   );
 }
 function groupCompareRows(rows) {
@@ -2537,8 +2561,16 @@ function renderCompareReport() {
       perItems.forEach((arr, pi)=>{
         const v=arr[i];
         const sc=sepClsOf(periods[pi]);
+        const prevV = i > 0 ? arr[i-1] : null;
+        const isSplit = !!(v && prevV && (getCmpSortMode()==='group' ? prevV.group !== v.group : canonModelKey(prevV.model) !== canonModelKey(v.model)));
+        const sp = isSplit ? ' cmp-grp-split' : '';
         if(!v) h+=`<td class="${sc}"></td><td></td><td></td><td></td><td></td><td></td>`;
-        else h+=`<td class="${sc}" style="font-weight:700">${esc(v.model)}</td><td>${esc(v.line)} ${v.group}</td><td class="num">${fmtNum(v.wt,2)}</td><td class="num">${fmtNum(v.prod)}</td><td class="num">${fmtNum(v.uph)}</td><td class="${stClass(v.st)}">${fmtPct(v.st)}</td>`;
+        else {
+          const isAssy = String(v.group||'').toUpperCase()==='ASSY';
+          const gCls = isAssy ? 'cmp-line-assy' : 'cmp-line-auto';
+          const bCls = isAssy ? 'grp-assy' : 'grp-auto';
+          h+=`<td class="${sc}${sp}" style="font-weight:700">${esc(v.model)}</td><td class="${gCls}${sp}">${esc(v.line)}<span class="grp-tag ${bCls}">${esc(v.group)}</span></td><td class="num${sp}">${fmtNum(v.wt,2)}</td><td class="num${sp}">${fmtNum(v.prod)}</td><td class="num${sp}">${fmtNum(v.uph)}</td><td class="${stClass(v.st)}${sp}">${fmtPct(v.st)}</td>`;
+        }
       });
       h+='</tr>';
     }
@@ -3271,15 +3303,21 @@ async function exportAssyWorkbookXlsx() {
     for (let i = 0; i < nR; i++) {
       arrs.forEach((a, pi) => {
         const c0 = 2 + pi * 6; const v = a[i];
+        const prevV = i > 0 ? a[i - 1] : null;
+        const isSplit = !!(v && prevV && (getCmpSortMode() === 'group' ? prevV.group !== v.group : canonModelKey(prevV.model) !== canonModelKey(v.model)));
         if (v) {
+          const isAssy = String(v.group || '').toUpperCase() === 'ASSY';
           wsC.getCell(rc, c0).value = v.model; wsC.getCell(rc, c0 + 1).value = `${v.line} ${v.group}`;
+          wsC.getCell(rc, c0 + 1).fill = xlFill(isAssy ? 'FFEFF6FF' : 'FFFFF7ED');
+          wsC.getCell(rc, c0 + 1).alignment = { horizontal: 'left', vertical: 'middle' };
           wsC.getCell(rc, c0 + 2).value = v.wt; wsC.getCell(rc, c0 + 2).numFmt = '0.00';
           wsC.getCell(rc, c0 + 3).value = v.prod; wsC.getCell(rc, c0 + 3).numFmt = '#,##0';
           wsC.getCell(rc, c0 + 4).value = Math.round(v.uph);
           wsC.getCell(rc, c0 + 5).value = v.st !== null ? v.st : ''; wsC.getCell(rc, c0 + 5).numFmt = '0%';
           const sc = xlStColors(v.st); if (sc) wsC.getCell(rc, c0 + 5).fill = xlFill(sc.bg);
         }
-        for (let k = 0; k < 6; k++) { wsC.getCell(rc, c0 + k).border = bd; wsC.getCell(rc, c0 + k).font = { size: 9.5, bold: k === 0 }; }
+        const rowBd = isSplit ? { ...bd, top: { style: 'medium', color: { argb: 'FF334155' } } } : bd;
+        for (let k = 0; k < 6; k++) { wsC.getCell(rc, c0 + k).border = rowBd; wsC.getCell(rc, c0 + k).font = { size: 9.5, bold: k === 0, color: (v && k === 1) ? { argb: String(v.group||'').toUpperCase()==='ASSY' ? 'FF1D4ED8' : 'FFC2410C' } : { argb: 'FF000000' } }; }
       });
       rc++;
     }
@@ -3304,7 +3342,7 @@ async function exportAssyWorkbookXlsx() {
     rc++;
   });
   wsC.getColumn(1).width = 7;
-  for (let k = 2; k <= totColsC; k++) wsC.getColumn(k).width = (k - 2) % 6 === 0 ? 13 : ((k - 2) % 6 === 1 ? 13 : 8);
+  for (let k = 2; k <= totColsC; k++) wsC.getColumn(k).width = (k - 2) % 6 === 0 ? 13 : ((k - 2) % 6 === 1 ? 18 : 8);
 
   // Sheet 3: Data ASSY
   const wsDA = wb.addWorksheet('Data ASSY', { views: [{ state: 'frozen', ySplit: 1 }] });
@@ -3551,7 +3589,7 @@ function renderZaloCanvas(target) {
     {l:'Ca A',bg:'#cfe2f3',sh:'Ca A',arr:per.map(p=>groupCompareRows(p.rows.filter(r=>normShift(r.shift)==='Ca A')))},
     {l:'Ca C',bg:'#fce4d6',sh:'Ca C',arr:per.map(p=>groupCompareRows(p.rows.filter(r=>normShift(r.shift)==='Ca C')))},
   ];
-  const blkW=[54,78,40,44,34,40];
+  const blkW=[54,94,40,44,34,40];
   const bsum=blkW.reduce((a,b)=>a+b,0);
   const cw=[44]; per.forEach(()=>cw.push(...blkW));
   const tw=cw.reduce((a,b)=>a+b,0), rh=19;
@@ -3575,7 +3613,7 @@ function renderZaloCanvas(target) {
     const nR=Math.max(...sc.arr.map(a=>a.length),1); drawCell(ctx,pad,y,cw[0],(nR+3)*rh,sc.l,{bg:sc.bg,bold:true,sepT:true,size:10});
     for(let i=0;i<nR;i++){x=pad+cw[0]; sc.arr.forEach(arr=>{const v=arr[i];
       if(!v){blkW.forEach((w,ci)=>{drawCell(ctx,x,y,w,rh,'',{sepL:ci===0,sepT:i===0});x+=w;});}
-      else{const s=stCol(v.st); drawCell(ctx,x,y,blkW[0],rh,v.model,{bold:true,sepL:true,sepT:i===0,size:8.8});x+=blkW[0]; drawCell(ctx,x,y,blkW[1],rh,`${v.line} ${v.group}`,{sepT:i===0,size:8.5});x+=blkW[1]; drawCell(ctx,x,y,blkW[2],rh,fmtNum(v.wt,2),{align:'right',sepT:i===0,size:8.8});x+=blkW[2]; drawCell(ctx,x,y,blkW[3],rh,fmtNum(v.prod),{align:'right',sepT:i===0,size:8.8});x+=blkW[3]; drawCell(ctx,x,y,blkW[4],rh,fmtNum(v.uph),{align:'right',sepT:i===0,size:8.8});x+=blkW[4]; drawCell(ctx,x,y,blkW[5],rh,fmtPct(v.st),{bg:s.bg,color:s.c,bold:true,sepT:i===0,size:8.8});x+=blkW[5];}
+      else{const prevV=i>0?arr[i-1]:null; const isSp=!!(prevV&&(getCmpSortMode()==='group'?prevV.group!==v.group:canonModelKey(prevV.model)!==canonModelKey(v.model))); const tSep=i===0||isSp; const isA=String(v.group||'').toUpperCase()==='ASSY'; const s=stCol(v.st); drawCell(ctx,x,y,blkW[0],rh,v.model,{bold:true,sepL:true,sepT:tSep,size:8.8});x+=blkW[0]; drawCell(ctx,x,y,blkW[1],rh,`${v.line} ${v.group}`,{bg:isA?'#eff6ff':'#fff7ed',color:isA?'#1d4ed8':'#c2410c',bold:true,align:'left',sepT:tSep,size:8.3});x+=blkW[1]; drawCell(ctx,x,y,blkW[2],rh,fmtNum(v.wt,2),{align:'right',sepT:tSep,size:8.8});x+=blkW[2]; drawCell(ctx,x,y,blkW[3],rh,fmtNum(v.prod),{align:'right',sepT:tSep,size:8.8});x+=blkW[3]; drawCell(ctx,x,y,blkW[4],rh,fmtNum(v.uph),{align:'right',sepT:tSep,size:8.8});x+=blkW[4]; drawCell(ctx,x,y,blkW[5],rh,fmtPct(v.st),{bg:s.bg,color:s.c,bold:true,sepT:tSep,size:8.8});x+=blkW[5];}
     }); y+=rh;}
     ['ASSY','AUTO','GAP'].forEach(kind=>{x=pad+cw[0]; per.forEach(p=>{const pr=sc.sh?p.rows.filter(r=>normShift(r.shift)===sc.sh):p.rows; const wL=bsum-blkW[5];
       if(kind!=='GAP'){const v=cG(pr,kind); const sV=stCol(v); drawCell(ctx,x,y,wL,rh,`ST ${kind} %`,{bg:'#f8fafc',bold:true,align:'right',sepL:true,sepT:kind==='ASSY',size:9}); drawCell(ctx,x+wL,y,blkW[5],rh,v!==null?fmtPct(v,2):'',{bg:sV.bg,color:sV.c,bold:true,align:'right',sepT:kind==='ASSY',size:8.8});}
