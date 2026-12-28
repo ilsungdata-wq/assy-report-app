@@ -229,6 +229,7 @@
     border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; color: #0f172a;
     text-align: center; font-weight: 500;
   }
+  .erp-grid select.c-line-sel { text-align: left; text-align-last: left; font-weight: 600; min-width: 132px; max-width: 220px; cursor: pointer; }
   .erp-grid input:focus, .erp-grid select:focus {
     outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.14);
   }
@@ -461,6 +462,7 @@
   }
   .xl-cell-input.left { text-align: left; padding-left: 6px; font-weight: 600; flex: 1; min-width: 0; }
   .xl-cell-input.pct { font-weight: 600; }
+  .xl-cell-select { cursor: pointer; font-weight: 600; padding: 2px 2px; text-align: center; text-align-last: center; }
   .xl-cell-input:focus { outline: 2px solid #2563eb; outline-offset: -2px; background: #eff6ff !important; position: relative; z-index: 2; }
   .xl-cell-input:hover:not(:focus) { background: rgba(37,99,235,0.04); }
   .xl-empid {
@@ -522,6 +524,7 @@
     body.printing-leader-form .xl-grid tbody td { height: 28px !important; font-size: 10.5px !important; }
     body.printing-leader-form .xl-grid thead th { font-size: 9.8px !important; padding: 4px 2px !important; }
     body.printing-leader-form .xl-cell-input { font-size: 10.5px !important; padding: 2px 3px !important; min-height: 24px !important; }
+    body.printing-leader-form .xl-cell-select { appearance: none !important; -webkit-appearance: none !important; background: transparent !important; }
     body.printing-leader-form .xl-cell-input::placeholder,
     body.printing-leader-form .xl-sig-inp::placeholder { color: transparent !important; }
     body.printing-leader-form .xl-meta-input {
@@ -735,6 +738,7 @@
         <div class="erp-action-bar">
           <div class="erp-action-left">
             <button class="btn btn-sm" onclick="copyFromPrevShift()" title="Sao chép danh sách Line & Model từ ca gần nhất để chỉ cần nhập sản lượng">📋 Lấy Line ca trước</button>
+            <button class="btn btn-green-soft btn-sm" id="btnInpSyncLines" onclick="syncErpPlanLinesNow()" title="Đồng bộ danh sách Line theo Lịch sản xuất (Line Production Plan) trên next.erp">🔄 Line lịch SX</button>
             <button class="btn btn-green-soft btn-sm" id="btnInpFetchErp" onclick="fetchErpAssyIntoGrid()" title="Kéo bản nháp sản lượng ASSY từ hệ thống next.erp (Actual Production) — chưa ghi đè cho tới khi bấm Lưu">🔄 Lấy SL next.erp</button>
             <button class="btn btn-sm" onclick="openPasteModal()" title="Dán nhiều dòng từ Excel / Zalo">📥 Dán từ Excel</button>
             <button class="btn btn-sm" onclick="openQuickModelModal()">+ Model mới</button>
@@ -912,6 +916,7 @@
             <div class="erp-action-left">
               <button class="btn btn-sm" onclick="copyLeaderPrevShift()">📋 Lấy DS Leader ca trước</button>
               <button class="btn btn-green-soft btn-sm" id="btnLdSyncErp" onclick="syncErpLeaderShift(false)" title="Kéo ca đang chọn từ next.erp (Actual Production + OQC Session Summary)">🔄 Lấy ca này ERP</button>
+              <button class="btn btn-green-soft btn-sm" id="btnLdSyncLines" onclick="syncErpPlanLinesNow()" title="Đồng bộ danh sách Line theo Lịch sản xuất (Line Production Plan) trên next.erp">🔄 Line lịch SX</button>
               <button class="btn btn-green-soft btn-sm" id="btnLdSyncErpAll" onclick="syncErpLeaderShift(true)" title="Kéo cả Ca A + Ca C của ngày đang chọn từ next.erp">🔄 Lấy Ca A+C ERP</button>
               <button class="btn btn-sm" onclick="autoFillLeaderHsFromAssy()" title="Tự lấy ST% từ dữ liệu ASSY theo đúng (Ngày, Ca, Line)">⚡ Tự lấy HS% từ ASSY</button>
               <button class="btn btn-sm" onclick="openLeaderPasteModal()">📥 Dán từ Excel</button>
@@ -960,8 +965,8 @@
               <table class="xl-grid">
                 <colgroup>
                   <col style="width:36px">
-                  <col style="width:198px">
-                  <col style="width:92px">
+                  <col style="width:184px">
+                  <col style="width:118px">
                   <col style="width:58px">
                   <col style="width:56px">
                   <col style="width:74px">
@@ -1083,8 +1088,9 @@
       <section id="tab-settings" class="panel">
         <div class="erp-card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
-            <strong style="font-size:14px">🏭 Quản lý Line (thêm thủ công)</strong>
-            <div style="display:flex;gap:6px">
+            <strong style="font-size:14px">🏭 Quản lý Line (từ Lịch sản xuất next.erp / thêm thủ công)</strong>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn btn-green-soft btn-sm" id="btnSetSyncLines" onclick="syncErpPlanLinesNow()" title="Kéo danh sách Line mới nhất từ Line Production Plan trên next.erp">🔄 Đồng bộ Line lịch SX</button>
               <button class="btn btn-sm" onclick="exportBackupJSON()">💾 Sao lưu JSON</button>
               <button class="btn btn-sm" onclick="document.getElementById('importJsonInput').click()">📂 Khôi phục JSON</button>
               <input type="file" id="importJsonInput" accept=".json" style="display:none" onchange="importBackupJSON(event)">
@@ -1436,8 +1442,117 @@ function ensureLines(obj) {
     const names = [...new Set([...(obj.assy||[]).map(r=>r.line), ...(obj.stAuto||[]).map(r=>r.line)].filter(Boolean))].sort();
     obj.lines = names.map(n => ({ name:n, defaultGroup:'BOTH' }));
   }
+  if (!Array.isArray(obj.planLines)) obj.planLines = [];
   return obj;
 }
+function natLineSort(a, b) {
+  return String(a || '').localeCompare(String(b || ''), 'en', { numeric: true, sensitivity: 'base' });
+}
+function isProdLineName(ln) {
+  const t = String(ln || '').trim();
+  return !!t && !/^qc_/i.test(t);
+}
+function getPlanLinesFor(date, shift) {
+  const dt = String(date || '').trim();
+  const sh = normShift(shift);
+  if (!dt || !Array.isArray(state.planLines) || !state.planLines.length) return [];
+  const seen = new Set();
+  const out = [];
+  for (const r of state.planLines) {
+    if (r.date !== dt || normShift(r.shift) !== sh) continue;
+    const cn = canonLine(r.line);
+    if (!isProdLineName(cn)) continue;
+    const k = cn.toLowerCase();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push({ line: cn, model: String(r.model || '').trim() });
+  }
+  return out.sort((a, b) => natLineSort(a.line, b.line));
+}
+function getAllDropdownLines() {
+  const seen = new Set();
+  const out = [];
+  const push = (raw) => {
+    const cn = canonLine(raw);
+    if (!isProdLineName(cn)) return;
+    const k = cn.toLowerCase();
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push(cn);
+  };
+  (state.lines || []).forEach(l => push(l.name));
+  (state.planLines || []).forEach(r => push(r.line));
+  (state.assy || []).forEach(r => push(r.line));
+  (state.stAuto || []).forEach(r => push(r.line));
+  if (typeof leaderState !== 'undefined' && Array.isArray(leaderState.leaderKpi)) {
+    leaderState.leaderKpi.forEach(r => push(r.line));
+  }
+  return out.sort(natLineSort);
+}
+function buildLineOptionsHtml(currentVal, date, shift, showModel=true) {
+  const curCanon = currentVal ? canonLine(currentVal) : '';
+  const curKey = curCanon.toLowerCase();
+  const scheduled = getPlanLinesFor(date, shift);
+  const allLines = getAllDropdownLines();
+  const schedSet = new Set(scheduled.map(x => x.line.toLowerCase()));
+  const matched = { ok: false };
+  const optTag = (val, lbl) => {
+    const sel = curKey && val.toLowerCase() === curKey ? ' selected' : '';
+    if (sel) matched.ok = true;
+    return `<option value="${esc(val)}"${sel}>${esc(lbl)}</option>`;
+  };
+  let html = `<option value="">— Chọn Line —</option>`;
+  if (scheduled.length) {
+    const shLbl = normShift(shift);
+    const dtLbl = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date.split('-')[2]}/${date.split('-')[1]}` : (date || '');
+    html += `<optgroup label="📅 Lịch SX ${esc(dtLbl)} · ${esc(shLbl)} (${scheduled.length})">`;
+    html += scheduled.map(x => optTag(x.line, showModel && x.model ? `${x.line} — ${x.model}` : x.line)).join('');
+    html += `</optgroup>`;
+    const others = allLines.filter(ln => !schedSet.has(ln.toLowerCase()));
+    if (others.length) {
+      html += `<optgroup label="📋 Line khác (${others.length})">`;
+      html += others.map(ln => optTag(ln, ln)).join('');
+      html += `</optgroup>`;
+    }
+  } else {
+    html += allLines.map(ln => optTag(ln, ln)).join('');
+  }
+  if (curCanon && !matched.ok) {
+    html += `<option value="${esc(curCanon)}" selected>${esc(curCanon)} (đã lưu)</option>`;
+  }
+  return html;
+}
+async function syncErpPlanLinesNow() {
+  const btns = ['btnInpSyncLines', 'btnLdSyncLines', 'btnSetSyncLines'].map(id => document.getElementById(id)).filter(Boolean);
+  btns.forEach(b => b.disabled = true);
+  showToast('🔄 Đang đồng bộ danh sách Line theo Lịch sản xuất từ next.erp...');
+  try {
+    let res = null;
+    if (typeof gsPost === 'function' && typeof isGsheetReady === 'function') {
+      if (!isGsheetReady()) { openSheetConfigModal(); showToast('⚠ Hãy kết nối Google Sheets trước!'); return; }
+      res = await gsPost({ action: 'syncErpPlanLines' });
+    } else if (IS_SERVER) {
+      res = await apiReq('/api/erp/sync-plan-lines', 'POST', {});
+    } else {
+      showToast('⚠ Cần mở qua server hoặc Google Sheets Online để đồng bộ Lịch SX.');
+      return;
+    }
+    await refreshFromSource(false);
+    if (dirty && typeof renderInputGrid === 'function') renderInputGrid();
+    if (typeof renderLeaderGrid === 'function' && document.getElementById('ldGridBody')) renderLeaderGrid();
+    showToast(`✅ Đã đồng bộ Line Lịch SX: ${res.summary || ((res.uniqueLines || 0) + ' line')}`);
+  } catch (e) {
+    const msg = String(e.message || e);
+    if (/unknown action/i.test(msg)) {
+      showToast('⚠ Chưa cập nhật Code.gs mới trên Apps Script (cần dán Code.gs & Deploy New version). Dropdown vẫn đang dùng danh sách Line trên Google Sheets.');
+    } else {
+      showToast('⚠ Lỗi đồng bộ Line Lịch SX: ' + msg);
+    }
+  } finally {
+    btns.forEach(b => b.disabled = false);
+  }
+}
+
 function loadState() {
   if (!isGsheetReady()) return { lines:[], uph:[], assy:[], stAuto:[] };
   try {
@@ -1680,7 +1795,7 @@ function refreshReportsAndMeta(keepDates=true) {
   ensureLines(state);
   const models = [...new Set(state.uph.map(u=>u.model))].sort();
   document.getElementById('dlModels').innerHTML = models.map(m=>`<option value="${esc(m)}">`).join('');
-  const lines = [...new Set([...state.lines.map(l=>canonLine(l.name)), ...state.assy.map(r=>canonLine(r.line)), ...state.stAuto.map(r=>canonLine(r.line))].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+  const lines = getAllDropdownLines();
   document.getElementById('dlLines').innerHTML = lines.map(l=>`<option value="${esc(l)}">`).join('');
 
   const dupCount = getStDuplicateSet().size;
@@ -1820,7 +1935,7 @@ function addGridRow(focusColIdx=null) {
     if (Number.isInteger(focusColIdx) && lastTr.children[focusColIdx]) {
       targetEl = lastTr.children[focusColIdx].querySelector('input:not([disabled]), select:not([disabled])');
     }
-    if (!targetEl) targetEl = lastTr.querySelector('input:not([disabled])');
+    if (!targetEl) targetEl = lastTr.querySelector('input:not([disabled]), select:not([disabled])');
     if (targetEl) {
       targetEl.focus();
       if (targetEl.tagName === 'INPUT' && typeof targetEl.select === 'function') { try { targetEl.select(); } catch (_) {} }
@@ -1869,6 +1984,9 @@ function updateGridCell(idx, field, val) {
     r.line = String(val).trim();
     if (document.getElementById('inpMode').value === 'st' && r.isNew) {
       r.group = defaultGroupForLine(r.line);
+      const tr = document.querySelector(`#inpGridBody tr[data-idx="${idx}"]`);
+      const gSel = tr ? tr.querySelector('select.c-grp') : null;
+      if (gSel) gSel.value = r.group;
     }
   }
   else r[field] = String(val).trim();
@@ -1990,7 +2108,7 @@ function renderInputGrid() {
   if (mode === 'assy') {
     head.innerHTML = `<tr>
       <th style="width:76px">WT (h)<span class="req">*</span></th>
-      <th style="min-width:105px">Line<span class="req">*</span></th>
+      <th style="min-width:150px">Line<span class="req">*</span></th>
       <th style="min-width:130px">Model<span class="req">*</span></th>
       <th style="width:78px">UPH 100%</th>
       <th style="width:74px">Target (60%)</th>
@@ -2004,7 +2122,7 @@ function renderInputGrid() {
   } else {
     head.innerHTML = `<tr>
       <th style="width:74px">WT (h)<span class="req">*</span></th>
-      <th style="min-width:100px">Line<span class="req">*</span></th>
+      <th style="min-width:146px">Line<span class="req">*</span></th>
       <th style="width:86px">Nhóm<span class="req">*</span></th>
       <th style="min-width:125px">Model<span class="req">*</span></th>
       <th style="width:76px">UPH 100%</th>
@@ -2027,6 +2145,8 @@ function renderInputGrid() {
   }
 
   const dups = computeRowDupFlags();
+  const inpDateVal = document.getElementById('inpDate').value;
+  const inpShiftVal = document.getElementById('inpShift').value;
   body.innerHTML = gridRows.map((r, i) => {
     const uph100 = lookupUPH(r.model);
     const uph60 = uph100 ? uph100*0.6 : null;
@@ -2042,7 +2162,7 @@ function renderInputGrid() {
     if (mode === 'assy') {
       return `<tr data-idx="${i}" class="${trCls}">
         <td><input type="number" step="0.01" min="0.01" value="${r.wt??''}" ${dis} oninput="updateGridCell(${i},'wt',this.value)"></td>
-        <td><input type="text" list="dlLines" value="${esc(r.line)}" placeholder="Line..." ${dis} oninput="updateGridCell(${i},'line',this.value)"></td>
+        <td><select class="c-line-sel" ${dis} onchange="updateGridCell(${i},'line',this.value)">${buildLineOptionsHtml(r.line, inpDateVal, inpShiftVal, true)}</select></td>
         <td><input type="text" list="dlModels" value="${esc(r.model)}" placeholder="Model..." ${dis} oninput="updateGridCell(${i},'model',this.value)"></td>
         <td class="cell-auto-num c-uph100">${uph100?fmtNum(uph100,1):(r.model?'⚠':'—')}</td>
         <td class="cell-auto-blue c-uph60">${uph60?fmtNum(uph60,0):'—'}</td>
@@ -2056,8 +2176,8 @@ function renderInputGrid() {
     }
     return `<tr data-idx="${i}" class="${trCls}">
       <td><input type="number" step="0.01" min="0.01" value="${r.wt??''}" ${dis} oninput="updateGridCell(${i},'wt',this.value)"></td>
-      <td><input type="text" list="dlLines" value="${esc(r.line)}" placeholder="Line..." ${dis} oninput="updateGridCell(${i},'line',this.value)"></td>
-      <td><select ${dis} onchange="updateGridCell(${i},'group',this.value)" style="font-weight:700">
+      <td><select class="c-line-sel" ${dis} onchange="updateGridCell(${i},'line',this.value)">${buildLineOptionsHtml(r.line, inpDateVal, inpShiftVal, true)}</select></td>
+      <td><select class="c-grp" ${dis} onchange="updateGridCell(${i},'group',this.value)" style="font-weight:700">
         <option value="ASSY" ${(r.group||'').toUpperCase()==='ASSY'?'selected':''}>ASSY</option>
         <option value="AUTO" ${(r.group||'').toUpperCase()==='AUTO'?'selected':''}>AUTO</option>
       </select></td>
@@ -3942,7 +4062,7 @@ async function fetchErpAssyIntoGrid() {
     if (gridRows.length && !confirm(`Tải ${res.rows.length} dòng từ next.erp vào bản nháp (chưa ghi đè dữ liệu đã lưu cho đến khi bấm "Lưu dữ liệu")?`)) return;
     gridRows = res.rows.map(r => ({ line: r.line, model: r.model, wt: r.wt, prod: r.prod, group: 'ASSY', isNew: true }));
     dirty = true;
-    renderGrid();
+    renderInputGrid();
     showToast(`✅ Đã tải ${res.rows.length} dòng nháp từ next.erp — hãy kiểm tra rồi bấm "Lưu dữ liệu"!`);
   } catch (e) {
     showToast('⚠ ' + e.message);
@@ -3987,14 +4107,14 @@ function deleteLeaderGridRow(idx) { ldGridRows.splice(idx, 1); ldDirty = true; r
 function clearLeaderDraft() { if (!ldDirty || confirm('Hủy nháp và tải lại dữ liệu gốc ca này?')) loadLeaderShiftIntoGrid(); }
 function handleLeaderGridKeyDown(e) {
   if (e.key !== 'Enter' || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
-  const el = e.target; if (!el || el.tagName !== 'INPUT') return;
+  const el = e.target; if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'SELECT')) return;
   const tr = el.closest('tr[data-idx]'), td = el.closest('td'), tbody = document.getElementById('ldGridBody');
   if (!tr || !td || !tbody) return;
   e.preventDefault();
   const colIdx = Array.prototype.indexOf.call(tr.children, td);
   const rows = Array.prototype.slice.call(tbody.querySelectorAll('tr[data-idx]'));
   const curIdx = rows.indexOf(tr);
-  const focusCell = t => { const nx = t?.children[colIdx]?.querySelector('input'); if (nx) { nx.focus(); try { nx.select(); } catch (_) {} } };
+  const focusCell = t => { const nx = t?.children[colIdx]?.querySelector('input, select'); if (nx) { nx.focus(); if (nx.tagName === 'INPUT') { try { nx.select(); } catch (_) {} } } };
   if (e.shiftKey) { if (curIdx > 0) focusCell(rows[curIdx-1]); }
   else if (curIdx < rows.length-1) focusCell(rows[curIdx+1]);
   else addLeaderGridRow(colIdx);
@@ -4083,7 +4203,7 @@ function renderLeaderGrid() {
     return `<tr data-idx="${i}" class="${e.singleB3?'row-dup':''}">
       <td class="xl-auto">${i+1}</td>
       <td class="xl-leader-cell"><div class="xl-leader-wrap"><input type="text" class="xl-cell-input left" list="dlLeaders" value="${esc(r.leader)}" placeholder="Tên Leader..." oninput="updateLeaderGridCell(${i},'leader',this.value)"><span class="xl-empid lc-id">${esc(e.empId||'')}</span></div></td>
-      <td><input type="text" class="xl-cell-input" list="dlLines" value="${esc(r.line)}" placeholder="Line..." oninput="updateLeaderGridCell(${i},'line',this.value)"></td>
+      <td><select class="xl-cell-input xl-cell-select" onchange="updateLeaderGridCell(${i},'line',this.value)">${buildLineOptionsHtml(r.line, dt, sh, false)}</select></td>
       <td><input type="number" class="xl-cell-input" step="1" min="0" value="${r.b3}" oninput="updateLeaderGridCell(${i},'b3',this.value)"></td>
       <td><input type="number" class="xl-cell-input" step="1" min="0" value="${r.nor}" oninput="updateLeaderGridCell(${i},'nor',this.value)"></td>
       <td class="lc-hs ${stClass(e.hs)}"><input type="number" class="xl-cell-input pct" step="0.01" min="0" max="200" value="${r.hs}" placeholder="%" oninput="updateLeaderGridCell(${i},'hs',this.value)"></td>

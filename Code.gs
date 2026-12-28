@@ -34,6 +34,7 @@ const SHEETS = {
   LEADERS: 'LEADERS',
   LEADER_KPI: 'LEADER_KPI',
   SIGNERS: 'PRINT_SIGNERS',
+  PLAN_LINES: 'PLAN_LINES',
 };
 
 const LEADER_NAME_MAP = {};
@@ -266,6 +267,9 @@ function getErpSyncInfo() {
     lastLeaderSync: props.getProperty('ERP_LAST_LEADER_SYNC') || '',
     lastLeaderResult: props.getProperty('ERP_LAST_LEADER_RESULT') || '',
     lastLeaderError: props.getProperty('ERP_LAST_LEADER_ERROR') || '',
+    lastPlanSync: props.getProperty('ERP_LAST_PLAN_SYNC') || '',
+    lastPlanResult: props.getProperty('ERP_LAST_PLAN_RESULT') || '',
+    lastPlanError: props.getProperty('ERP_LAST_PLAN_ERROR') || '',
   };
 }
 
@@ -667,10 +671,121 @@ function syncCompletedLeaderShiftsFromErp() {
   return { yesterday: rYesterday, todayCaA: rTodayA };
 }
 
+function readPlanLines(shPL) {
+  const vals = shPL.getDataRange().getValues();
+  const out = [];
+  for (let i = 1; i < vals.length; i++) {
+    const dt = fmtDateISO(vals[i][0]);
+    const sh = normShift(vals[i][1]);
+    const ln = canonLineName(vals[i][2]);
+    if (!dt || !ln || /^qc_/i.test(ln)) continue;
+    out.push({ date: dt, shift: sh, line: ln, model: String(vals[i][3] || '').trim() });
+  }
+  return out;
+}
+
+/**
+ * Dong bo danh sach Line theo Lich san xuat (DocType: Line Production Plan) tu next.erp.
+ * - Lay cac ke hoach co status != Cancelled va week_end >= (hom nay - 14 ngay)
+ * - Bo qua routing bat dau bang QC_
+ * - Cap nhat sheet PLAN_LINES (Date, Shift, Line, Model) va bo sung Line moi vao sheet LINES (khong xoa Line cu)
+ */
+function syncPlanLinesFromErp(opts) {
+  opts = opts || {};
+  const { props, baseUrl, apiKey, apiSecret } = getErpCreds();
+  const nowStr = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm:ss');
+  if (!baseUrl || !apiKey || !apiSecret) {
+    const msg = 'Chưa cấu hình ERPNEXT_URL / ERPNEXT_API_KEY / ERPNEXT_API_SECRET trong Script Properties';
+    props.setProperty('ERP_LAST_PLAN_ERROR', msg);
+    return { ok: false, error: msg };
+  }
+  try {
+    const daysBack = Number(opts.daysBack) > 0 ? Number(opts.daysBack) : 14;
+    const fromDt = new Date(Date.now() - daysBack * 86400000);
+    const fromStr = Utilities.formatDate(fromDt, 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd');
+    const fields = encodeURIComponent(JSON.stringify(['name', 'week_start', 'week_end', 'status']));
+    const filters = encodeURIComponent(JSON.stringify([
+      ['status', '!=', 'Cancelled'],
+      ['week_end', '>=', fromStr],
+    ]));
+    const plans = fetchErpJson(baseUrl, apiKey, apiSecret, `/api/resource/Line%20Production%20Plan?fields=${fields}&filters=${filters}&limit_page_length=20&order_by=week_start%20asc`);
+    const slotMap = {};
+    const uniqLines = {};
+    for (const p of plans) {
+      if (!p.name) continue;
+      const doc = fetchErpJson(baseUrl, apiKey, apiSecret, `/api/resource/Line%20Production%20Plan/${encodeURIComponent(p.name)}`);
+      const items = (doc && doc.items) || [];
+      for (const it of items) {
+        const dt = fmtDateISO(it.plan_date);
+        const rawRt = String(it.routing || '').trim();
+        if (!dt || !rawRt || /^qc_/i.test(rawRt)) continue;
+        const ln = canonLineName(rawRt);
+        const sg = String(it.shift_group || it.shift_type || '').trim();
+        const sh = /(đêm|dem|night|\bc\b)/i.test(sg) ? 'Ca C' : 'Ca A';
+        let md = String(it.model_snapshot || '').trim();
+        if (!md && it.custom_models) md = String(it.custom_models).split(/\r?\n/)[0].trim();
+        if (/tất cả model/i.test(md)) md = '';
+        const k = `${dt}|${sh}|${ln.toLowerCase()}`;
+        if (!slotMap[k]) slotMap[k] = { date: dt, shift: sh, line: ln, models: [] };
+        if (md && slotMap[k].models.indexOf(md) < 0) slotMap[k].models.push(md);
+        uniqLines[ln.toLowerCase()] = ln;
+      }
+    }
+    const keys = Object.keys(slotMap).sort();
+    const outRows = [['PlanDate', 'Shift', 'Line', 'Model']];
+    for (const k of keys) {
+      const s = slotMap[k];
+      outRows.push([s.date, s.shift, s.line, s.models.join(' / ')]);
+    }
+    const ss = getSS();
+    const shPL = ensureSheet(ss, SHEETS.PLAN_LINES, ['PlanDate', 'Shift', 'Line', 'Model']);
+    const shL = ensureSheet(ss, SHEETS.LINES, ['Line', 'DefaultGroup']);
+    let addedLines = 0;
+    if (outRows.length > 1) {
+      shPL.clearContents();
+      if (outRows.length > shPL.getMaxRows()) shPL.insertRowsAfter(shPL.getMaxRows(), outRows.length - shPL.getMaxRows() + 50);
+      shPL.getRange(1, 1, outRows.length, 4).setValues(outRows);
+      const lVals = shL.getDataRange().getValues();
+      const existL = {};
+      for (let i = 1; i < lVals.length; i++) {
+        const cn = canonLineName(lVals[i][0]).toLowerCase();
+        if (cn) existL[cn] = true;
+      }
+      const lineKeys = Object.keys(uniqLines).sort();
+      const toAdd = [];
+      for (const lk of lineKeys) {
+        if (!existL[lk]) {
+          toAdd.push([uniqLines[lk], 'BOTH']);
+          existL[lk] = true;
+        }
+      }
+      if (toAdd.length) {
+        shL.getRange(shL.getLastRow() + 1, 1, toAdd.length, 2).setValues(toAdd);
+        addedLines = toAdd.length;
+      }
+      bumpRev();
+    }
+    const uCount = Object.keys(uniqLines).length;
+    const summary = `${uCount} line (${plans.length} lịch tuần, ${outRows.length - 1} lượt ngày/ca, +${addedLines} line mới)`;
+    props.setProperties({
+      ERP_LAST_PLAN_SYNC: nowStr,
+      ERP_LAST_PLAN_OK: 'true',
+      ERP_LAST_PLAN_RESULT: summary,
+      ERP_LAST_PLAN_ERROR: '',
+    });
+    return { ok: true, serverTime: nowStr, summary, plansCount: plans.length, uniqueLines: uCount, rowsCount: outRows.length - 1, addedLines };
+  } catch (err) {
+    const errMsg = String(err);
+    props.setProperties({ ERP_LAST_PLAN_SYNC: nowStr, ERP_LAST_PLAN_OK: 'false', ERP_LAST_PLAN_ERROR: errMsg });
+    return { ok: false, error: errMsg };
+  }
+}
+
 function syncAllFromErpAuto() {
   const u = syncUphFromErp();
   const l = syncCompletedLeaderShiftsFromErp();
-  return { uph: u, leader: l };
+  const p = syncPlanLinesFromErp();
+  return { uph: u, leader: l, planLines: p };
 }
 
 /**
@@ -691,6 +806,7 @@ function readAllData() {
   const ss = getSS();
   const shU = ensureSheet(ss, SHEETS.UPH, ['Model','Code','Type','MP Total','T/T chuẩn (s)','UPH 100%','UPH 60%']);
   const shL = ensureSheet(ss, SHEETS.LINES, ['Line','DefaultGroup']);
+  const shPL = ensureSheet(ss, SHEETS.PLAN_LINES, ['PlanDate','Shift','Line','Model']);
   const shA = ensureSheet(ss, SHEETS.ASSY, ['Month','Week','Date','Shift','Line','Model','Working time (h)','Prod result (pcs)','UPH Avg','UPH 100%','ST %']);
   const shS = ensureSheet(ss, SHEETS.ST, ['Month','Week','Date','Shift','Line','Group','Model','Working time (h)','Prod result (pcs)','UPH 100%','SL chuẩn (EA)','ST %']);
 
@@ -742,7 +858,8 @@ function readAllData() {
   const props = PropertiesService.getScriptProperties();
   const rev = props.getProperty('DATA_REV') || '1';
   const serverTime = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm:ss');
-  return { lines, uph, assy, stAuto, rev, serverTime, pinRequired: !!ACCESS_PIN, erpSync: getErpSyncInfo() };
+  const planLines = readPlanLines(shPL);
+  return { lines, planLines, uph, assy, stAuto, rev, serverTime, pinRequired: !!ACCESS_PIN, erpSync: getErpSyncInfo() };
 }
 
 function bumpRev() {
@@ -794,6 +911,10 @@ function doPost(e) {
 
     if (action === 'syncErpUph') {
       return jsonOut(syncUphFromErp());
+    }
+
+    if (action === 'syncErpPlanLines') {
+      return jsonOut(syncPlanLinesFromErp({ daysBack: body.daysBack }));
     }
 
     if (action === 'savePrintSigners') {
