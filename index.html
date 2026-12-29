@@ -284,12 +284,12 @@
   }
   .rpt-title-bar img { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); height: 28px; width: auto; }
   .rpt-title-bar h2 { margin: 0; font-size: 16px; font-weight: 800; color: #0b2e59; text-align: center; }
-  .rpt-table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+  .rpt-table { width: 100%; border-collapse: collapse; font-family: "Segoe UI", Inter, Arial, sans-serif; font-size: 10.5px; color: #0f172a; }
   .rpt-table th, .rpt-table td {
     border: 1px solid #64748b; padding: 2.2px 3.5px; text-align: center; vertical-align: middle; white-space: nowrap;
   }
-  .rpt-table.cmp-compact { font-size: 9.8px; }
-  .rpt-table.cmp-compact th, .rpt-table.cmp-compact td { padding: 1.8px 2.5px; }
+  .rpt-table.cmp-compact { font-size: 10.5px; }
+  .rpt-table.cmp-compact th, .rpt-table.cmp-compact td { padding: 2.5px 3px; }
   .rpt-table td.cmp-line-assy { background: #eff6ff; text-align: left; padding-left: 4px; padding-right: 3px; }
   .rpt-table td.cmp-line-auto { background: #fff7ed; text-align: left; padding-left: 4px; padding-right: 3px; }
   .rpt-table td.cmp-grp-split { border-top: 1.8px solid #334155 !important; }
@@ -303,7 +303,7 @@
   .rpt-kpi-strip td.kpi-pill { background: var(--rpt-yellow); }
   .rpt-hdr-period th { background: var(--rpt-total); font-weight: 800; font-size: 11px; }
   .rpt-hdr-cols th { background: #f1f5f9; font-weight: 700; font-size: 9.5px; line-height: 1.2; }
-  .sec-label-total { background: #c6efce !important; font-weight: 800; width: 48px; white-space: normal !important; font-size: 9.8px; line-height: 1.2; }
+  .sec-label-total { background: #c6efce !important; font-weight: 800; width: 48px; white-space: normal !important; font-size: 10px; line-height: 1.2; }
   .sec-label-caa { background: #cfe2f3 !important; font-weight: 800; width: 48px; font-size: 10px; }
   .sec-label-cac { background: #fce4d6 !important; font-weight: 800; width: 48px; font-size: 10px; }
   .num { text-align: right !important; font-variant-numeric: tabular-nums; }
@@ -495,9 +495,7 @@
     .print-page-blk.pd-xs .grp-tag { font-size: 6.4px !important; padding: 0.3px 1.8px !important; }
     .print-page-blk.pd-xs .sec-label-total, .print-page-blk.pd-xs .sec-label-caa, .print-page-blk.pd-xs .sec-label-cac { font-size: 8.5px !important; width: 42px !important; }
 
-    .print-page-blk.pg-day.pd-lg .rpt-table { font-size: 12.6px !important; }
-    .print-page-blk.pg-day.pd-md .rpt-table { font-size: 11.4px !important; }
-    .print-page-blk.pg-day.pd-sm .rpt-table { font-size: 10.2px !important; }
+    /* Uniform font sizing across all pages in the same report (no Trang 1 vs Trang 2 jump) */
 
     /* Show Compare SVG chart full-width on Page 3 in split print mode */
     body.print-split.printing-compare #tab-compare .chart-card:not(.empty-chart) {
@@ -724,14 +722,16 @@
 
 
   /* ===== V5 DYNAMIC PERIOD PAIR STYLING ===== */
-  .rpt-table.multi-pairs { font-size: 10.2px; }
+  .rpt-table.multi-pairs { font-size: 10.5px; }
   .rpt-table.multi-pairs th, .rpt-table.multi-pairs td { padding: 2.5px 3px; }
   .rpt-table.is-compact { font-size: 11px !important; }
   .rpt-table.is-compact th, .rpt-table.is-compact td { padding: 3.5px 4px !important; }
   .rpt-table.is-compact .rpt-hdr-period th { font-size: 12px !important; }
   .rpt-table.is-compact .rpt-hdr-cols th { font-size: 10px !important; }
   .rpt-table.is-compact .grp-tag { font-size: 8.5px; padding: 1px 3.5px; }
-  .line-cnt-tag { color: #475569; font-style: italic; font-weight: 600; }
+  .line-cnt-tag { font-style: normal; font-weight: 500; color: inherit; }
+  .rpt-table td.cmp-line-assy, .rpt-table td.cmp-line-auto, .rpt-table td.assy-line-cell { font-weight: 500; font-style: normal; color: #0f172a; }
+  .rpt-table td.model-cell { font-weight: 700; color: #0f172a; }
   .rpt-hdr-group th {
     background: #0b2e59; color: #fff; font-weight: 800; font-size: 10px;
     letter-spacing: 0.4px; padding: 2.5px 4px;
@@ -2654,7 +2654,7 @@ function renderAssyReport() {
   const cells = (it, isTot, t, sepCls) => isTot
     ? `<td class="${sepCls}" style="font-weight:800">TOTAL</td><td></td><td class="num">${fmtNum(t.totalWt,2)}</td><td class="num">${fmtNum(t.totalProd)}</td><td class="num ${uphClass(t.totalUph)}">${fmtNum(t.totalUph)}</td><td class="${stClass(t.stAll.val)}">${fmtPct(t.stAll.val)}</td>`
     : (!it ? `<td class="${sepCls}"></td><td></td><td></td><td></td><td></td><td></td>`
-      : `<td class="${sepCls}" style="font-weight:700">${esc(it.model)}</td><td class="${it.isCollapsed?'line-cnt-tag':''}"${it.lineTitle?` title="${esc(it.lineTitle)}"`:''}>${esc(it.line)}</td><td class="num">${fmtNum(it.wt,2)}</td><td class="num">${fmtNum(it.prod)}</td><td class="num ${uphClass(it.uphAvg)}">${fmtNum(it.uphAvg)}</td><td class="${stClass(it.st)}">${fmtPct(it.st)}</td>`);
+      : `<td class="${sepCls} model-cell">${esc(it.model)}</td><td class="assy-line-cell${it.isCollapsed?' line-cnt-tag':''}"${it.lineTitle?` title="${esc(it.lineTitle)}"`:''}>${esc(it.line)}</td><td class="num">${fmtNum(it.wt,2)}</td><td class="num">${fmtNum(it.prod)}</td><td class="num ${uphClass(it.uphAvg)}">${fmtNum(it.uphAvg)}</td><td class="${stClass(it.st)}">${fmtPct(it.st)}</td>`);
 
   const renderSec = (arr, lbl, cls) => {
     const n = Math.max(...arr.map(x => x.items.length), 1);
@@ -2728,8 +2728,11 @@ function renderAssyReport() {
   if (dayIdxs.length) {
     pSpecs.push({ idxs: dayIdxs, secs: ['total','caA','caC'], cls: 'pg-day ' + pdCls(assyRowCnt(dayIdxs, ['total','caA','caC'])), sub: 'CHI TIẾT NGÀY' });
   }
+  const tierRank = c => c.includes('pd-xs')?3:(c.includes('pd-sm')?2:(c.includes('pd-md')?1:0));
+  const worstA = pSpecs.reduce((w, sp) => Math.max(w, tierRank(sp.cls)), 0);
+  const uniA = ['pd-lg','pd-md','pd-sm','pd-xs'][worstA];
   const printHtml = pSpecs.map((sp, pi) => `
-    <div class="print-page-blk ${sp.cls}">
+    <div class="print-page-blk ${sp.cls.replace(/pd-(lg|md|sm|xs)/, uniA)}">
       <div class="print-page-sub"><span>DỮ LIỆU ĐẾN ${fmtDateVN(selDate)} · ${sp.sub}</span><span>Trang ${pi+1}/${pSpecs.length}</span></div>
       <div class="rpt-title-bar">${logoSrc?`<img src="${logoSrc}" alt="IL-SUNG TECH">`:''}<h2>BÁO CÁO SẢN LƯỢNG OUTPUT CHUYỀN LẮP RÁP (ASSY)</h2></div>
       ${buildAssyTableHtml(sp.idxs, 'Năm ' + yr, sp.secs)}
@@ -2866,7 +2869,7 @@ function renderCompareReport() {
             const isAssy = String(v.group||'').toUpperCase()==='ASSY';
             const gCls = isAssy ? 'cmp-line-assy' : 'cmp-line-auto';
             const bCls = isAssy ? 'grp-assy' : 'grp-auto';
-            out += `<td class="${sc}${sp}" style="font-weight:700">${esc(v.model)}</td><td class="${gCls}${sp}${v.isCollapsed?' line-cnt-tag':''}"${v.lineTitle?` title="${esc(v.lineTitle)}"`:''}>${esc(v.line)}<span class="grp-tag ${bCls}">${esc(v.group)}</span></td><td class="num${sp}">${fmtNum(v.wt,2)}</td><td class="num${sp}">${fmtNum(v.prod)}</td><td class="num${sp}">${fmtNum(v.uph)}</td><td class="${stClass(v.st)}${sp}">${fmtPct(v.st)}</td>`;
+            out += `<td class="${sc}${sp} model-cell">${esc(v.model)}</td><td class="${gCls}${sp}${v.isCollapsed?' line-cnt-tag':''}"${v.lineTitle?` title="${esc(v.lineTitle)}"`:''}>${esc(v.line)}<span class="grp-tag ${bCls}">${esc(v.group)}</span></td><td class="num${sp}">${fmtNum(v.wt,2)}</td><td class="num${sp}">${fmtNum(v.prod)}</td><td class="num${sp}">${fmtNum(v.uph)}</td><td class="${stClass(v.st)}${sp}">${fmtPct(v.st)}</td>`;
           }
         });
         out += '</tr>';
@@ -2934,8 +2937,11 @@ function renderCompareReport() {
     }
   }
   const totalCPgs = cSpecs.length + (hasDayChart ? 1 : 0);
+  const tierRankC = c => c.includes('pd-xs')?3:(c.includes('pd-sm')?2:(c.includes('pd-md')?1:0));
+  const worstC = cSpecs.reduce((w, sp) => Math.max(w, tierRankC(sp.cls)), 0);
+  const uniC = ['pd-lg','pd-md','pd-sm','pd-xs'][worstC];
   const cmpPrintHtml = cSpecs.map((sp, pi) => `
-    <div class="print-page-blk ${sp.cls}">
+    <div class="print-page-blk ${sp.cls.replace(/pd-(lg|md|sm|xs)/, uniC)}">
       <div class="print-page-sub"><span>DỮ LIỆU ĐẾN ${fmtDateVN(selDate)} · ${sp.sub} (${sortLbl})</span><span>Trang ${pi+1}/${totalCPgs}</span></div>
       <div class="rpt-title-bar">${logoSrcC?`<img src="${logoSrcC}" alt="IL-SUNG TECH">`:''}<h2>BÁO CÁO SO SÁNH SẢN LƯỢNG LINE ASSY &amp; LINE AUTO</h2></div>
       ${buildCmpTableHtml(sp.idxs, sp.secs)}
