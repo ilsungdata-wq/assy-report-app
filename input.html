@@ -399,18 +399,89 @@
     .content { padding: 8px 8px 24px; }
   }
 
-  /* Print */
-  @page { size: A4 landscape; margin: 6mm; }
+  /* Screen hides split print pages */
+  .print-only-pages { display: none; }
+
+  /* Print — full-size A4 landscape for maximum readability */
+  @page { size: A4 landscape; margin: 4mm; }
   @media print {
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-    body { background: #fff !important; }
+    html, body {
+      width: 100% !important; height: auto !important; min-height: 0 !important;
+      margin: 0 !important; padding: 0 !important; background: #fff !important;
+    }
+    .app-shell, .main, .content, .panel.active {
+      display: block !important; width: 100% !important; max-width: none !important;
+      height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important;
+    }
     .sidebar, .topbar, .no-print, .kpi-strip, .chart-card { display: none !important; }
-    .content { padding: 0 !important; }
-    .report-sheet { border: 1px solid #000 !important; padding: 4px !important; border-radius: 0 !important; overflow: visible !important; }
-    .rpt-title-bar h2 { font-size: 14px !important; }
-    .rpt-title-bar img { height: 24px !important; }
-    .rpt-table, .rpt-table.cmp-compact { font-size: 8px !important; }
-    .rpt-table th, .rpt-table td { padding: 1.5px 2.5px !important; }
+    .report-sheet {
+      border: none !important; padding: 0 !important; border-radius: 0 !important;
+      overflow: visible !important; width: 100% !important; box-shadow: none !important;
+    }
+    .rpt-banner-date { font-size: 11px !important; margin-bottom: 3px !important; }
+    .rpt-title-bar { padding: 6px 14px !important; min-height: 44px !important; border: 1.5px solid #000 !important; border-bottom: 2px solid #0f172a !important; }
+    .rpt-title-bar h2 { font-size: 19px !important; letter-spacing: 0.2px !important; }
+    .rpt-title-bar img { height: 32px !important; left: 10px !important; }
+    .rpt-table thead { display: table-header-group; }
+    .rpt-table tr { break-inside: avoid; page-break-inside: avoid; }
+    /* Default 1-page compact fit (upgraded from 8px to readable 9.2px) */
+    .rpt-table, .rpt-table.cmp-compact, .rpt-table.multi-pairs { font-size: 9.2px !important; width: 100% !important; }
+    .rpt-table th, .rpt-table td, .rpt-table.cmp-compact th, .rpt-table.cmp-compact td, .rpt-table.multi-pairs th, .rpt-table.multi-pairs td {
+      padding: 2.5px 2.5px !important;
+    }
+    .rpt-hdr-period th { font-size: 11px !important; padding: 4px 4px !important; }
+    .rpt-hdr-cols th { font-size: 9px !important; padding: 3px 2px !important; }
+    .rpt-kpi-strip td { font-size: 9.5px !important; padding: 3px 3px !important; }
+    .grp-tag { font-size: 7px !important; padding: 0.5px 2.5px !important; margin-left: 2px !important; }
+    .sec-label-total, .sec-label-caa, .sec-label-cac { width: 44px !important; font-size: 9.5px !important; }
+
+    /* Leader Tổng hợp KPI (25 cols -> crisp full-width ~10.2px) */
+    #ldSummaryWrap { overflow: visible !important; width: 100% !important; }
+    .ld-table th, .ld-table td { font-size: 10.2px !important; padding: 3.5px 3px !important; line-height: 1.28 !important; }
+    .ld-table .rpt-hdr-period th { font-size: 11.5px !important; padding: 5px 4px !important; }
+    .ld-table .rpt-hdr-cols th { font-size: 9.8px !important; padding: 4px 2.5px !important; }
+
+    /* Split-page BIG print mode (Trang 1: Tháng+Tuần | Trang 2: Ngày | Trang 3: Biểu đồ) */
+    body.print-split #tab-report .screen-rpt-only,
+    body.print-split #tab-report .rpt-banner-date,
+    body.print-split #tab-report > .report-sheet > .rpt-title-bar,
+    body.print-split #tab-compare .screen-rpt-only,
+    body.print-split #tab-compare > .report-sheet > .rpt-title-bar { display: none !important; }
+    body.print-split .print-only-pages { display: block !important; width: 100% !important; }
+    .print-page-blk {
+      width: 100% !important;
+      page-break-after: always; break-after: page;
+    }
+    .print-page-blk:last-child { page-break-after: auto; break-after: auto; }
+    .print-page-sub {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11.5px; font-weight: 800; color: #0b2e59;
+      margin: 0 0 3px 0; padding: 0 2px;
+    }
+    .print-page-blk.pg-mw .rpt-table { font-size: 11.5px !important; }
+    .print-page-blk.pg-mw .rpt-table th, .print-page-blk.pg-mw .rpt-table td { padding: 4px 4px !important; line-height: 1.25 !important; }
+    .print-page-blk.pg-mw .rpt-hdr-period th { font-size: 13px !important; padding: 5px 4px !important; }
+    .print-page-blk.pg-mw .rpt-hdr-cols th { font-size: 10.5px !important; padding: 4px 3px !important; }
+    .print-page-blk.pg-mw .rpt-kpi-strip td { font-size: 10.8px !important; padding: 4px 4px !important; }
+    .print-page-blk.pg-mw .grp-tag { font-size: 8.5px !important; padding: 1px 3.5px !important; margin-left: 3px !important; }
+    .print-page-blk.pg-mw .sec-label-total, .print-page-blk.pg-mw .sec-label-caa, .print-page-blk.pg-mw .sec-label-cac { font-size: 11px !important; width: 56px !important; }
+
+    .print-page-blk.pg-day .rpt-table { font-size: 13px !important; }
+    .print-page-blk.pg-day .rpt-table th, .print-page-blk.pg-day .rpt-table td { padding: 5px 6px !important; line-height: 1.3 !important; }
+    .print-page-blk.pg-day .rpt-hdr-period th { font-size: 15px !important; padding: 6px 6px !important; }
+    .print-page-blk.pg-day .rpt-hdr-cols th { font-size: 12px !important; padding: 5px 4px !important; }
+    .print-page-blk.pg-day .rpt-kpi-strip td { font-size: 12.5px !important; padding: 5px 5px !important; }
+    .print-page-blk.pg-day .grp-tag { font-size: 9.5px !important; padding: 1px 4.5px !important; margin-left: 4px !important; }
+    .print-page-blk.pg-day .sec-label-total, .print-page-blk.pg-day .sec-label-caa, .print-page-blk.pg-day .sec-label-cac { font-size: 12.5px !important; width: 68px !important; }
+
+    /* Show Compare SVG chart full-width on Page 3 in split print mode */
+    body.print-split.printing-compare #tab-compare .chart-card:not(.empty-chart) {
+      display: block !important; border: 1.5px solid #000 !important; border-radius: 0 !important;
+      margin: 0 !important; padding: 10px 12px !important; page-break-before: always; break-before: page;
+    }
+    body.print-split.printing-compare #cmpChartTitle { font-size: 16px !important; font-weight: 800 !important; color: #0b2e59 !important; margin-bottom: 10px !important; text-align: center !important; }
+    body.print-split.printing-compare #cmpChartSvg svg { width: 100% !important; height: auto !important; max-height: 175mm !important; display: block !important; }
   }
 
 /* ===== EXCEL-STYLE EDITABLE FORM IN CA (IST-PRO-012) ===== */
@@ -527,21 +598,30 @@
     body.printing-leader-form .xl-grid th:last-child,
     body.printing-leader-form .xl-grid td:last-child,
     body.printing-leader-form .xl-grid col:last-child { display: none !important; }
-    body.printing-leader-form .xl-grid tbody td { height: 28px !important; font-size: 10.5px !important; }
-    body.printing-leader-form .xl-grid thead th { font-size: 9.8px !important; padding: 4px 2px !important; }
-    body.printing-leader-form .xl-cell-input { font-size: 10.5px !important; padding: 2px 3px !important; min-height: 24px !important; }
+    body.printing-leader-form .xl-title-bar { padding: 8px 14px !important; }
+    body.printing-leader-form .xl-title-bar img { height: 34px !important; }
+    body.printing-leader-form .xl-title-bar h2 { font-size: 21px !important; }
+    body.printing-leader-form .xl-meta-tbl { font-size: 12.5px !important; }
+    body.printing-leader-form .xl-meta-tbl td { padding: 5px 8px !important; }
+    body.printing-leader-form .xl-rules-txt { font-size: 11.8px !important; line-height: 1.44 !important; }
+    body.printing-leader-form .xl-grid thead th { font-size: 11.5px !important; padding: 6px 3px !important; line-height: 1.25 !important; }
+    body.printing-leader-form .xl-grid tbody td { height: 36px !important; font-size: 13px !important; }
+    body.printing-leader-form .xl-grid tfoot td { height: 34px !important; font-size: 13px !important; }
+    body.printing-leader-form .xl-cell-input { font-size: 13px !important; padding: 3px 4px !important; min-height: 30px !important; }
     body.printing-leader-form .xl-cell-select { appearance: none !important; -webkit-appearance: none !important; background: transparent !important; }
     body.printing-leader-form .xl-cell-input::placeholder,
     body.printing-leader-form .xl-sig-inp::placeholder { color: transparent !important; }
     body.printing-leader-form .xl-meta-input {
       border: none !important; appearance: none !important; -webkit-appearance: none !important;
       padding: 0 !important; background: transparent !important; width: auto !important;
+      font-size: 14px !important; font-weight: 700 !important;
     }
     body.printing-leader-form .xl-meta-input::-webkit-calendar-picker-indicator { display: none !important; }
-    body.printing-leader-form .xl-sig-inp { border: none !important; }
-    body.printing-leader-form .xl-approve-tbl td { height: 64px !important; }
-    body.printing-leader-form .xl-empid { font-size: 8px !important; }
-    body.printing-leader-form .xl-title-bar h2 { font-size: 16px !important; }
+    body.printing-leader-form .xl-approve-tbl th { font-size: 13px !important; padding: 6px !important; }
+    body.printing-leader-form .xl-approve-tbl td { height: 82px !important; }
+    body.printing-leader-form .xl-sig-inp { border: none !important; font-size: 13.5px !important; }
+    body.printing-leader-form .xl-empid { font-size: 9.5px !important; }
+    body.printing-leader-form .ld-b3-warn, body.printing-leader-form .ld-b3-ok { font-size: 9.5px !important; }
   }
 
 /* ===== PRINT SLIP IST-PRO-012 (EXACT EXCEL FORM IN Ca A / Ca C) ===== */
@@ -798,7 +878,8 @@
           <div class="erp-action-right">
             <button class="btn btn-green-soft btn-sm" onclick="switchTab('input')">⌨ Nhập sản lượng</button>
             <button class="btn btn-zalo btn-sm" onclick="openZaloModal('assy')">📷 Copy ảnh Zalo</button>
-            <button class="btn btn-dark btn-sm" onclick="window.print()">🖨 In / PDF</button>
+            <select id="rptPrintMode" onchange="setPrintMode(this.value)" title="Chế độ in A4 ngang" style="padding:4px 6px;border:1px solid var(--border);border-radius:6px;font-size:11.5px;font-weight:700"><option value="split" selected>In: Tách trang to</option><option value="fit">In: 1 trang gọn</option></select>
+            <button class="btn btn-dark btn-sm" onclick="printReportTab('assy')">🖨 In / PDF</button>
           </div>
         </div>
 
@@ -841,7 +922,8 @@
           <div class="erp-action-right">
             <button class="btn btn-green-soft btn-sm" onclick="openInputMode('st')">⌨ Nhập ASSY / AUTO</button>
             <button class="btn btn-zalo btn-sm" onclick="openZaloModal('compare')">📷 Copy ảnh Zalo</button>
-            <button class="btn btn-dark btn-sm" onclick="window.print()">🖨 In / PDF</button>
+            <select id="cmpPrintMode" onchange="setPrintMode(this.value)" title="Chế độ in A4 ngang" style="padding:4px 6px;border:1px solid var(--border);border-radius:6px;font-size:11.5px;font-weight:700"><option value="split" selected>In: Tách trang to</option><option value="fit">In: 1 trang gọn</option></select>
+            <button class="btn btn-dark btn-sm" onclick="printReportTab('compare')">🖨 In / PDF</button>
           </div>
         </div>
 
@@ -2473,15 +2555,50 @@ function renderAssyReport() {
   const perHdr = periods.map(p => `<th class="${sepClsOf(p)} ph-${p.id}" colspan="6">${p.title}</th>`).join('');
   const colHdr = periods.map(p => `<th class="${sepClsOf(p)}">Model</th><th>Line</th><th>WT</th><th>SL</th><th>UPH</th><th>ST%</th>`).join('');
 
-  wrap.innerHTML = `<table class="rpt-table multi-pairs"><thead>
-    <tr class="rpt-kpi-strip"><td style="background:#f8fafc"></td>${kpiCells}</tr>
-    <tr class="rpt-hdr-period"><th>Năm ${yr}</th>${perHdr}</tr>
-    <tr class="rpt-hdr-cols"><th>Ca</th>${colHdr}</tr>
-  </thead><tbody>
-    ${renderSec(secTotal,'TOTAL<br>TRONG<br>NGÀY','sec-label-total')}
-    ${renderSec(secCaA,'Ca A','sec-label-caa')}
-    ${renderSec(secCaC,'Ca C','sec-label-cac')}
-  </tbody></table>`;
+  const buildAssyTableHtml = (subsetIdxs, hdrTopLbl) => {
+    const subP = subsetIdxs.map(i => periods[i]);
+    const subTot = subsetIdxs.map(i => secTotal[i]);
+    const subA = subsetIdxs.map(i => secCaA[i]);
+    const subC = subsetIdxs.map(i => secCaC[i]);
+    const sCls = (p, si) => (si === 0 || p.isGroupStart) ? 'grp-sep' : 'sub-sep';
+    const kC = subP.map((p, si) => {
+      const t = subTot[si];
+      return `<td class="${sCls(p,si)}" colspan="2" style="text-align:right">Nor:</td><td class="kpi-pill ${stClass(t.stNormal.val)}">${fmtPct(t.stNormal.val)}</td><td style="text-align:right">B3:</td><td class="kpi-pill ${stClass(t.stB3.val)}" colspan="2">${fmtPct(t.stB3.val)}</td>`;
+    }).join('');
+    const pH = subP.map((p, si) => `<th class="${sCls(p,si)} ph-${p.id}" colspan="6">${p.title}</th>`).join('');
+    const cH = subP.map((p, si) => `<th class="${sCls(p,si)}">Model</th><th>Line</th><th>WT</th><th>SL</th><th>UPH</th><th>ST%</th>`).join('');
+    const rS = (arr, lbl, cls) => {
+      const n = Math.max(...arr.map(x => x.items.length), 1);
+      let out = `<tr class="sec-top total-row"><td rowspan="${n+1}" class="${cls}">${lbl}</td>${arr.map((t,si)=>cells(null,true,t,sCls(subP[si],si))).join('')}</tr>`;
+      for (let i=0;i<n;i++) out += `<tr>${arr.map((t,si)=>cells(t.items[i],false,null,sCls(subP[si],si))).join('')}</tr>`;
+      return out;
+    };
+    return `<table class="rpt-table multi-pairs"><thead>
+      <tr class="rpt-kpi-strip"><td style="background:#f8fafc"></td>${kC}</tr>
+      <tr class="rpt-hdr-period"><th>${hdrTopLbl}</th>${pH}</tr>
+      <tr class="rpt-hdr-cols"><th>Ca</th>${cH}</tr>
+    </thead><tbody>
+      ${rS(subTot,'TOTAL<br>TRONG<br>NGÀY','sec-label-total')}
+      ${rS(subA,'Ca A','sec-label-caa')}
+      ${rS(subC,'Ca C','sec-label-cac')}
+    </tbody></table>`;
+  };
+  const allIdxs = periods.map((_, i) => i);
+  const mwIdxs = allIdxs.filter(i => periods[i].id.startsWith('m_') || periods[i].id.startsWith('w_'));
+  const dayIdxs = allIdxs.filter(i => periods[i].id.startsWith('d_'));
+  const logoSrc = document.getElementById('rptLogo')?.src || '';
+  const mkPrintBlk = (idxs, cls, pgLbl, subTitle) => !idxs.length ? '' : `
+    <div class="print-page-blk ${cls}">
+      <div class="print-page-sub"><span>DỮ LIỆU ĐẾN ${fmtDateVN(selDate)} · ${subTitle}</span><span>${pgLbl}</span></div>
+      <div class="rpt-title-bar">${logoSrc?`<img src="${logoSrc}" alt="IL-SUNG TECH">`:''}<h2>BÁO CÁO SẢN LƯỢNG OUTPUT CHUYỀN LẮP RÁP (ASSY)</h2></div>
+      ${buildAssyTableHtml(idxs, 'Năm ' + yr)}
+    </div>`;
+  const totalPgs = (mwIdxs.length?1:0) + (dayIdxs.length?1:0);
+  wrap.innerHTML = `<div class="screen-rpt-only">${buildAssyTableHtml(allIdxs, 'Năm ' + yr)}</div>
+    <div class="print-only-pages">
+      ${mkPrintBlk(mwIdxs, 'pg-mw', `Trang 1/${totalPgs}`, 'TỔNG HỢP THÁNG & TUẦN')}
+      ${mkPrintBlk(dayIdxs, 'pg-day', `Trang ${totalPgs}/${totalPgs}`, 'CHI TIẾT NGÀY')}
+    </div>`;
 }
 
 // ===== RENDER SO SÁNH ASSY / AUTO =====
@@ -2590,15 +2707,76 @@ function renderCompareReport() {
     const a = calcGrp(p.rows, 'ASSY'), u = calcGrp(p.rows, 'AUTO');
     return `<td class="${sepClsOf(p)}" colspan="2" style="text-align:right">ASSY:</td><td class="kpi-pill ${stClass(a)}">${a!==null?fmtPct(a,2):'—'}</td><td style="text-align:right">AUTO:</td><td class="kpi-pill ${stClass(u)}" colspan="2">${u!==null?fmtPct(u,2):'—'}</td>`;
   }).join('');
-  wrap.innerHTML = `<table class="rpt-table cmp-compact multi-pairs"><thead>
-    <tr class="rpt-kpi-strip"><td style="background:#f8fafc"></td>${cmpKpiCells}</tr>
-    <tr class="rpt-hdr-period"><th></th>${perHdr}</tr>
-    <tr class="rpt-hdr-cols"><th>Ca</th>${colHdr}</tr>
-  </thead><tbody>${renderSec('Tổng','sec-label-total','')}${renderSec('Ca A','sec-label-caa','Ca A')}${renderSec('Ca C','sec-label-cac','Ca C')}</tbody></table>`;
+  const buildCmpTableHtml = (subsetIdxs) => {
+    const subP = subsetIdxs.map(i => periods[i]);
+    const sCls = (p, si) => (si === 0 || p.isGroupStart) ? 'grp-sep' : 'sub-sep';
+    const rSC = (lbl, cls, sh) => {
+      const perItems = subP.map(p => groupCompareRows(sh ? p.rows.filter(r => normShift(r.shift) === sh) : p.rows));
+      const nR = Math.max(...perItems.map(arr => arr.length), 1);
+      let out = '';
+      for (let i=0;i<nR;i++) {
+        out += `<tr class="${i===0?'sec-top':''}">`;
+        if (i===0) out += `<td rowspan="${nR+3}" class="${cls}">${lbl}</td>`;
+        perItems.forEach((arr, si) => {
+          const v = arr[i];
+          const sc = sCls(subP[si], si);
+          const prevV = i > 0 ? arr[i-1] : null;
+          const isSplit = !!(v && prevV && (getCmpSortMode()==='group' ? prevV.group !== v.group : canonModelKey(prevV.model) !== canonModelKey(v.model)));
+          const sp = isSplit ? ' cmp-grp-split' : '';
+          if (!v) out += `<td class="${sc}"></td><td></td><td></td><td></td><td></td><td></td>`;
+          else {
+            const isAssy = String(v.group||'').toUpperCase()==='ASSY';
+            const gCls = isAssy ? 'cmp-line-assy' : 'cmp-line-auto';
+            const bCls = isAssy ? 'grp-assy' : 'grp-auto';
+            out += `<td class="${sc}${sp}" style="font-weight:700">${esc(v.model)}</td><td class="${gCls}${sp}">${esc(v.line)}<span class="grp-tag ${bCls}">${esc(v.group)}</span></td><td class="num${sp}">${fmtNum(v.wt,2)}</td><td class="num${sp}">${fmtNum(v.prod)}</td><td class="num${sp}">${fmtNum(v.uph)}</td><td class="${stClass(v.st)}${sp}">${fmtPct(v.st)}</td>`;
+          }
+        });
+        out += '</tr>';
+      }
+      ['ASSY','AUTO'].forEach((g, gi) => {
+        out += `<tr class="sum-row"${gi===0?' style="border-top:1.5px solid #334155"':''}>`;
+        subP.forEach((p, si) => { const pr=sh?p.rows.filter(r=>normShift(r.shift)===sh):p.rows; const v=calcGrp(pr,g); out+=`<td class="${sCls(p,si)}" colspan="5" style="text-align:right">ST ${g} %</td><td class="num ${stClass(v)}">${v!==null?fmtPct(v,2):''}</td>`; });
+        out += '</tr>';
+      });
+      out += '<tr>';
+      subP.forEach((p, si) => { const pr=sh?p.rows.filter(r=>normShift(r.shift)===sh):p.rows; const a=calcGrp(pr,'ASSY'), u=calcGrp(pr,'AUTO'); const g=(a!==null&&u!==null)?(u-a)*100:null; out+=`<td class="${sCls(p,si)}" colspan="5" style="text-align:right;font-weight:800">GAP (đ%)</td><td class="num ${g===null?'':(g>=0?'gap-pos':'gap-neg')}">${fmtGap(g)}</td>`; });
+      return out + '</tr>';
+    };
+    const pH = subP.map((p, si) => `<th class="${sCls(p,si)} ph-${p.id}" colspan="6">${p.title}</th>`).join('');
+    const cH = subP.map((p, si) => hdr.map((hh, i) => `<th class="${i===0?sCls(p,si):''}">${hh}</th>`).join('')).join('');
+    const kC = subP.map((p, si) => {
+      const a = calcGrp(p.rows, 'ASSY'), u = calcGrp(p.rows, 'AUTO');
+      return `<td class="${sCls(p,si)}" colspan="2" style="text-align:right">ASSY:</td><td class="kpi-pill ${stClass(a)}">${a!==null?fmtPct(a,2):'—'}</td><td style="text-align:right">AUTO:</td><td class="kpi-pill ${stClass(u)}" colspan="2">${u!==null?fmtPct(u,2):'—'}</td>`;
+    }).join('');
+    return `<table class="rpt-table cmp-compact multi-pairs"><thead>
+      <tr class="rpt-kpi-strip"><td style="background:#f8fafc"></td>${kC}</tr>
+      <tr class="rpt-hdr-period"><th></th>${pH}</tr>
+      <tr class="rpt-hdr-cols"><th>Ca</th>${cH}</tr>
+    </thead><tbody>${rSC('Tổng','sec-label-total','')}${rSC('Ca A','sec-label-caa','Ca A')}${rSC('Ca C','sec-label-cac','Ca C')}</tbody></table>`;
+  };
+  const allCIdxs = periods.map((_, i) => i);
+  const mwCIdxs = allCIdxs.filter(i => periods[i].id.startsWith('m_') || periods[i].id.startsWith('w_'));
+  const dayCIdxs = allCIdxs.filter(i => periods[i].id.startsWith('d_'));
+  const logoSrcC = document.getElementById('cmpLogo')?.src || '';
+  const hasDayChart = groupCompareRows(pDC.rows).length > 0;
+  const totalCPgs = (mwCIdxs.length?1:0) + (dayCIdxs.length?1:0) + (hasDayChart?1:0);
+  const sortLbl = getCmpSortMode()==='model' ? 'Theo Model' : 'ASSY → AUTO';
+  const mkCmpBlk = (idxs, cls, pgLbl, subTitle) => !idxs.length ? '' : `
+    <div class="print-page-blk ${cls}">
+      <div class="print-page-sub"><span>DỮ LIỆU ĐẾN ${fmtDateVN(selDate)} · ${subTitle} (${sortLbl})</span><span>${pgLbl}</span></div>
+      <div class="rpt-title-bar">${logoSrcC?`<img src="${logoSrcC}" alt="IL-SUNG TECH">`:''}<h2>BÁO CÁO SO SÁNH SẢN LƯỢNG LINE ASSY &amp; LINE AUTO</h2></div>
+      ${buildCmpTableHtml(idxs)}
+    </div>`;
+  wrap.innerHTML = `<div class="screen-rpt-only">${buildCmpTableHtml(allCIdxs)}</div>
+    <div class="print-only-pages">
+      ${mkCmpBlk(mwCIdxs, 'pg-mw', `Trang 1/${totalCPgs}`, 'TỔNG HỢP THÁNG & TUẦN')}
+      ${mkCmpBlk(dayCIdxs, 'pg-day', `Trang 2/${totalCPgs}`, 'CHI TIẾT NGÀY')}
+    </div>`;
 
   // SVG Chart
   const dayData = groupCompareRows(pDC.rows).map(k => ({ label:`${k.model} · ${k.line} ${k.group}`, group:k.group, st:(calcP(pDC.rows,k)||{}).st||0 })).filter(x=>x.st>0);
   document.getElementById('cmpChartTitle').textContent = `Biểu đồ ST % ngày ${fmtDateVN(selDate)} (Xanh dương = ASSY · Cam = AUTO · Đường xanh = 60%)`;
+  chartSvg.closest('.chart-card')?.classList.toggle('empty-chart', !dayData.length);
   if (!dayData.length) { chartSvg.innerHTML=''; return; }
   const barW=54, gap=16, padL=42, padB=58, padT=18, ch=160;
   const cw = Math.max(680, padL + dayData.length*(barW+gap) + 20);
@@ -4507,15 +4685,48 @@ function printLeaderSlip() {
   }, 80);
 }
 
-window.addEventListener('beforeprint', () => {
-  if (ldSubTab === 'input' && document.getElementById('tab-leader')?.classList.contains('active')) {
+const PRINT_MODE_KEY = 'assy_print_mode_v1';
+function getPrintMode() {
+  try { return localStorage.getItem(PRINT_MODE_KEY) === 'fit' ? 'fit' : 'split'; } catch (_) { return 'split'; }
+}
+function setPrintMode(val) {
+  const m = val === 'fit' ? 'fit' : 'split';
+  try { localStorage.setItem(PRINT_MODE_KEY, m); } catch (_) {}
+  ['rptPrintMode', 'cmpPrintMode'].forEach(id => { const el = document.getElementById(id); if (el) el.value = m; });
+}
+function syncPrintModeSelects() {
+  const m = getPrintMode();
+  ['rptPrintMode', 'cmpPrintMode'].forEach(id => { const el = document.getElementById(id); if (el) el.value = m; });
+}
+function applyPrintClasses() {
+  syncPrintModeSelects();
+  const isSplit = getPrintMode() === 'split';
+  document.body.classList.remove('print-split', 'printing-compare', 'printing-leader-form');
+  if (document.getElementById('tab-leader')?.classList.contains('active') && ldSubTab === 'input') {
     document.body.classList.add('printing-leader-form');
+  } else if (document.getElementById('tab-report')?.classList.contains('active')) {
+    if (isSplit) document.body.classList.add('print-split');
+  } else if (document.getElementById('tab-compare')?.classList.contains('active')) {
+    document.body.classList.add('printing-compare');
+    if (isSplit) document.body.classList.add('print-split');
   }
-});
-window.addEventListener('afterprint', () => {
-  document.body.classList.remove('printing-leader-form');
-  document.body.classList.remove('printing-leader-slip');
-});
+}
+function clearPrintClasses() {
+  document.body.classList.remove('print-split', 'printing-compare', 'printing-leader-form', 'printing-leader-slip');
+}
+function printReportTab(kind) {
+  if (kind === 'assy') renderAssyReport();
+  else if (kind === 'compare') renderCompareReport();
+  applyPrintClasses();
+  setTimeout(() => {
+    try { window.print(); } finally {
+      setTimeout(clearPrintClasses, 500);
+    }
+  }, 60);
+}
+window.addEventListener('beforeprint', applyPrintClasses);
+window.addEventListener('afterprint', clearPrintClasses);
+document.addEventListener('DOMContentLoaded', syncPrintModeSelects);
 
 // Leader Paste Modal
 function openLeaderPasteModal() {
