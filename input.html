@@ -724,8 +724,14 @@
 
 
   /* ===== V5 DYNAMIC PERIOD PAIR STYLING ===== */
-  .rpt-table.multi-pairs { font-size: 9.6px; }
-  .rpt-table.multi-pairs th, .rpt-table.multi-pairs td { padding: 2px 2.5px; }
+  .rpt-table.multi-pairs { font-size: 10.2px; }
+  .rpt-table.multi-pairs th, .rpt-table.multi-pairs td { padding: 2.5px 3px; }
+  .rpt-table.is-compact { font-size: 11px !important; }
+  .rpt-table.is-compact th, .rpt-table.is-compact td { padding: 3.5px 4px !important; }
+  .rpt-table.is-compact .rpt-hdr-period th { font-size: 12px !important; }
+  .rpt-table.is-compact .rpt-hdr-cols th { font-size: 10px !important; }
+  .rpt-table.is-compact .grp-tag { font-size: 8.5px; padding: 1px 3.5px; }
+  .line-cnt-tag { color: #475569; font-style: italic; font-weight: 600; }
   .rpt-hdr-group th {
     background: #0b2e59; color: #fff; font-weight: 800; font-size: 10px;
     letter-spacing: 0.4px; padding: 2.5px 4px;
@@ -903,6 +909,7 @@
           <div class="erp-action-right">
             <button class="btn btn-green-soft btn-sm" onclick="switchTab('input')">⌨ Nhập sản lượng</button>
             <button class="btn btn-zalo btn-sm" onclick="openZaloModal('assy')">📷 Copy ảnh Zalo</button>
+            <select id="rptRowMode" onchange="setRowMode(this.value)" title="Ẩn bớt/gom dòng để bảng to rõ hơn (tổng TOTAL, ST%, Nor/B3 luôn giữ nguyên)" style="padding:4px 6px;border:1px solid #93c5fd;background:#eff6ff;color:#1e3a8a;border-radius:6px;font-size:11.5px;font-weight:700"><option value="model_mw" selected>Dòng: Gom Model (M/W)</option><option value="model_all">Dòng: Gom tất cả Model</option><option value="hide_mw">Dòng: Ẩn chi tiết M/W</option><option value="full">Dòng: Đầy đủ từng Line</option></select>
             <select id="rptPrintMode" onchange="setPrintMode(this.value)" title="Chế độ in A4 ngang" style="padding:4px 6px;border:1px solid var(--border);border-radius:6px;font-size:11.5px;font-weight:700"><option value="split" selected>In: Tách trang to</option><option value="fit">In: 1 trang gọn</option></select>
             <button class="btn btn-dark btn-sm" onclick="printReportTab('assy')">🖨 In / PDF</button>
           </div>
@@ -947,6 +954,7 @@
           <div class="erp-action-right">
             <button class="btn btn-green-soft btn-sm" onclick="openInputMode('st')">⌨ Nhập ASSY / AUTO</button>
             <button class="btn btn-zalo btn-sm" onclick="openZaloModal('compare')">📷 Copy ảnh Zalo</button>
+            <select id="cmpRowMode" onchange="setRowMode(this.value)" title="Ẩn bớt/gom dòng để bảng to rõ hơn (tổng ST ASSY%, ST AUTO%, GAP luôn giữ nguyên)" style="padding:4px 6px;border:1px solid #93c5fd;background:#eff6ff;color:#1e3a8a;border-radius:6px;font-size:11.5px;font-weight:700"><option value="model_mw" selected>Dòng: Gom Model (M/W)</option><option value="model_all">Dòng: Gom tất cả Model</option><option value="hide_mw">Dòng: Ẩn chi tiết M/W</option><option value="full">Dòng: Đầy đủ từng Line</option></select>
             <select id="cmpPrintMode" onchange="setPrintMode(this.value)" title="Chế độ in A4 ngang" style="padding:4px 6px;border:1px solid var(--border);border-radius:6px;font-size:11.5px;font-weight:700"><option value="split" selected>In: Tách trang to</option><option value="fit">In: 1 trang gọn</option></select>
             <button class="btn btn-dark btn-sm" onclick="printReportTab('compare')">🖨 In / PDF</button>
           </div>
@@ -2496,7 +2504,92 @@ function buildGroupHeaderHtml(periods) {
   return groups.map(g => `<th colspan="${g.count*6}" class="grp-sep ${g.cls}">${g.label} (${g.count === 2 ? 'Trước / Sau' : '1 cột'})</th>`).join('');
 }
 
+const ROW_MODE_KEY = 'assy_row_mode_v1';
+function getRowMode() {
+  try {
+    const v = localStorage.getItem(ROW_MODE_KEY);
+    if (v === 'model_mw' || v === 'model_all' || v === 'hide_mw' || v === 'full') return v;
+  } catch (_) {}
+  return 'model_mw';
+}
+function syncRowModeSelects() {
+  const m = getRowMode();
+  ['rptRowMode', 'cmpRowMode'].forEach(id => { const el = document.getElementById(id); if (el) el.value = m; });
+}
+function setRowMode(val) {
+  const m = ['model_mw','model_all','hide_mw','full'].includes(val) ? val : 'model_mw';
+  try { localStorage.setItem(ROW_MODE_KEY, m); } catch (_) {}
+  syncRowModeSelects();
+  if (typeof renderAssyReport === 'function') renderAssyReport();
+  if (typeof renderCompareReport === 'function') renderCompareReport();
+}
+function collapseAssyForPeriod(grpRes, periodId) {
+  const rm = getRowMode();
+  const isMW = periodId.startsWith('m_') || periodId.startsWith('w_');
+  if (rm === 'full') return grpRes;
+  if (rm === 'hide_mw' && isMW) return { ...grpRes, items: [] };
+  if (rm === 'model_all' || (rm === 'model_mw' && isMW)) {
+    const map = new Map();
+    for (const it of grpRes.items) {
+      const k = canonModelKey(it.model);
+      if (!map.has(k)) map.set(k, { model: it.model, lines: new Set(), wt: 0, prod: 0, std: 0, miss: false, uph100: it.uph100, isB3: it.isB3 });
+      const o = map.get(k);
+      if (it.line) o.lines.add(it.line);
+      o.wt += it.wt;
+      o.prod += it.prod;
+      if (it.uph100 && it.wt > 0) o.std += it.wt * it.uph100;
+      else if (it.prod > 0) o.miss = true;
+    }
+    const items = Array.from(map.values()).map(o => {
+      const lArr = Array.from(o.lines).sort((a,b) => a.localeCompare(b,'en',{numeric:true}));
+      return {
+        model: o.model,
+        line: lArr.length > 1 ? `${lArr.length} line` : (lArr[0] || ''),
+        lineTitle: lArr.join(', '),
+        isCollapsed: lArr.length > 1,
+        wt: o.wt, prod: o.prod, uph100: o.uph100,
+        uphAvg: o.wt > 0 ? o.prod / o.wt : null,
+        st: (!o.miss && o.std > 0) ? o.prod / o.std : null,
+        isB3: o.isB3,
+      };
+    }).sort((a,b) => canonModelKey(a.model).localeCompare(canonModelKey(b.model)));
+    return { ...grpRes, items };
+  }
+  return grpRes;
+}
+function collapseCmpForPeriod(items, periodId) {
+  const rm = getRowMode();
+  const isMW = periodId.startsWith('m_') || periodId.startsWith('w_');
+  if (rm === 'full') return items;
+  if (rm === 'hide_mw' && isMW) return [];
+  if (rm === 'model_all' || (rm === 'model_mw' && isMW)) {
+    const map = new Map();
+    for (const it of items) {
+      const g = String(it.group || '').toUpperCase();
+      const k = `${canonModelKey(it.model)}|||${g}`;
+      if (!map.has(k)) map.set(k, { model: it.model, lines: new Set(), group: g, wt: 0, prod: 0, std: 0 });
+      const o = map.get(k);
+      if (it.line) o.lines.add(it.line);
+      o.wt += it.wt; o.prod += it.prod; o.std += it.std;
+    }
+    const out = Array.from(map.values()).map(o => {
+      const lArr = Array.from(o.lines).sort((a,b) => a.localeCompare(b,'en',{numeric:true}));
+      return {
+        model: o.model,
+        line: lArr.length > 1 ? `${lArr.length} line` : (lArr[0] || ''),
+        lineTitle: lArr.join(', '),
+        isCollapsed: lArr.length > 1,
+        group: o.group, wt: o.wt, prod: o.prod, std: o.std,
+        uph: o.wt > 0 ? o.prod / o.wt : 0,
+        st: o.std > 0 ? o.prod / o.std : null,
+      };
+    });
+    return sortCmpItems(out);
+  }
+  return items;
+}
 function renderAssyReport() {
+  syncRowModeSelects();
   const selDate = document.getElementById('rptDateSelect').value;
   const banner = document.getElementById('rptBannerDate');
   const wrap = document.getElementById('rptTableWrap');
@@ -2514,9 +2607,9 @@ function renderAssyReport() {
   const pWP = periods.find(p => p.id === 'w_prev');
   const pDC = periods.find(p => p.id === 'd_curr');
 
-  const secTotal = periods.map(p => groupAssyRows(p.rows));
-  const secCaA   = periods.map(p => groupAssyRows(p.rows.filter(r => normShift(r.shift) === 'Ca A')));
-  const secCaC   = periods.map(p => groupAssyRows(p.rows.filter(r => normShift(r.shift) === 'Ca C')));
+  const secTotal = periods.map(p => collapseAssyForPeriod(groupAssyRows(p.rows), p.id));
+  const secCaA   = periods.map(p => collapseAssyForPeriod(groupAssyRows(p.rows.filter(r => normShift(r.shift) === 'Ca A')), p.id));
+  const secCaC   = periods.map(p => collapseAssyForPeriod(groupAssyRows(p.rows.filter(r => normShift(r.shift) === 'Ca C')), p.id));
 
   const miss = [...new Set(state.assy.filter(r => !lookupUPH(r.model)).map(r => r.model))];
   alertDiv.innerHTML = miss.length ? `<div class="alert-bar danger no-print"><span>⚠ Model chưa có trong UPH TARGET: <b>${esc(miss.join(', '))}</b></span><button class="btn btn-sm" onclick="switchTab('settings')">Cài đặt UPH</button></div>` : '';
@@ -2561,7 +2654,7 @@ function renderAssyReport() {
   const cells = (it, isTot, t, sepCls) => isTot
     ? `<td class="${sepCls}" style="font-weight:800">TOTAL</td><td></td><td class="num">${fmtNum(t.totalWt,2)}</td><td class="num">${fmtNum(t.totalProd)}</td><td class="num ${uphClass(t.totalUph)}">${fmtNum(t.totalUph)}</td><td class="${stClass(t.stAll.val)}">${fmtPct(t.stAll.val)}</td>`
     : (!it ? `<td class="${sepCls}"></td><td></td><td></td><td></td><td></td><td></td>`
-      : `<td class="${sepCls}" style="font-weight:700">${esc(it.model)}</td><td>${esc(it.line)}</td><td class="num">${fmtNum(it.wt,2)}</td><td class="num">${fmtNum(it.prod)}</td><td class="num ${uphClass(it.uphAvg)}">${fmtNum(it.uphAvg)}</td><td class="${stClass(it.st)}">${fmtPct(it.st)}</td>`);
+      : `<td class="${sepCls}" style="font-weight:700">${esc(it.model)}</td><td class="${it.isCollapsed?'line-cnt-tag':''}"${it.lineTitle?` title="${esc(it.lineTitle)}"`:''}>${esc(it.line)}</td><td class="num">${fmtNum(it.wt,2)}</td><td class="num">${fmtNum(it.prod)}</td><td class="num ${uphClass(it.uphAvg)}">${fmtNum(it.uphAvg)}</td><td class="${stClass(it.st)}">${fmtPct(it.st)}</td>`);
 
   const renderSec = (arr, lbl, cls) => {
     const n = Math.max(...arr.map(x => x.items.length), 1);
@@ -2604,7 +2697,8 @@ function renderAssyReport() {
       caC: () => rS(subC,'Ca C','sec-label-cac'),
     };
     const keys = onlySecs || ['total','caA','caC'];
-    return `<table class="rpt-table multi-pairs"><thead>
+    const cCls = getRowMode()==='full' ? '' : ' is-compact';
+    return `<table class="rpt-table multi-pairs${cCls}"><thead>
       <tr class="rpt-kpi-strip"><td style="background:#f8fafc"></td>${kC}</tr>
       <tr class="rpt-hdr-period"><th>${hdrTopLbl}</th>${pH}</tr>
       <tr class="rpt-hdr-cols"><th>Ca</th>${cH}</tr>
@@ -2621,10 +2715,15 @@ function renderAssyReport() {
   const logoSrc = document.getElementById('rptLogo')?.src || '';
   const pSpecs = [];
   if (mwIdxs.length) {
-    [['total','THÁNG & TUẦN — TỔNG NGÀY'],['caA','THÁNG & TUẦN — CA A'],['caC','THÁNG & TUẦN — CA C']].forEach(([sk, lbl]) => {
-      const hasAny = mwIdxs.some(i => (sk==='total'?secTotal[i]:(sk==='caA'?secCaA[i]:secCaC[i])).items.length > 0);
-      if (hasAny) pSpecs.push({ idxs: mwIdxs, secs: [sk], cls: 'pg-mw ' + pdCls(assyRowCnt(mwIdxs, [sk])), sub: lbl });
-    });
+    const mwAllRows = assyRowCnt(mwIdxs, ['total','caA','caC']);
+    if (mwAllRows <= 38) {
+      pSpecs.push({ idxs: mwIdxs, secs: ['total','caA','caC'], cls: 'pg-mw ' + pdCls(mwAllRows), sub: 'TỔNG HỢP THÁNG & TUẦN' });
+    } else {
+      [['total','THÁNG & TUẦN — TỔNG NGÀY'],['caA','THÁNG & TUẦN — CA A'],['caC','THÁNG & TUẦN — CA C']].forEach(([sk, lbl]) => {
+        const hasAny = mwIdxs.some(i => (sk==='total'?secTotal[i]:(sk==='caA'?secCaA[i]:secCaC[i])).items.length > 0);
+        if (hasAny) pSpecs.push({ idxs: mwIdxs, secs: [sk], cls: 'pg-mw ' + pdCls(assyRowCnt(mwIdxs, [sk])), sub: lbl });
+      });
+    }
   }
   if (dayIdxs.length) {
     pSpecs.push({ idxs: dayIdxs, secs: ['total','caA','caC'], cls: 'pg-day ' + pdCls(assyRowCnt(dayIdxs, ['total','caA','caC'])), sub: 'CHI TIẾT NGÀY' });
@@ -2641,6 +2740,7 @@ function renderAssyReport() {
 
 // ===== RENDER SO SÁNH ASSY / AUTO =====
 function renderCompareReport() {
+  syncRowModeSelects();
   const selDate = document.getElementById('cmpDateSelect').value;
   const wrap = document.getElementById('cmpTableWrap');
   const kpiDiv = document.getElementById('cmpKpis');
@@ -2749,7 +2849,7 @@ function renderCompareReport() {
     const subP = subsetIdxs.map(i => periods[i]);
     const sCls = (p, si) => (si === 0 || p.isGroupStart) ? 'grp-sep' : 'sub-sep';
     const rSC = (lbl, cls, sh) => {
-      const perItems = subP.map(p => groupCompareRows(sh ? p.rows.filter(r => normShift(r.shift) === sh) : p.rows));
+      const perItems = subP.map(p => collapseCmpForPeriod(groupCompareRows(sh ? p.rows.filter(r => normShift(r.shift) === sh) : p.rows), p.id));
       const nR = Math.max(...perItems.map(arr => arr.length), 1);
       let out = '';
       for (let i=0;i<nR;i++) {
@@ -2766,7 +2866,7 @@ function renderCompareReport() {
             const isAssy = String(v.group||'').toUpperCase()==='ASSY';
             const gCls = isAssy ? 'cmp-line-assy' : 'cmp-line-auto';
             const bCls = isAssy ? 'grp-assy' : 'grp-auto';
-            out += `<td class="${sc}${sp}" style="font-weight:700">${esc(v.model)}</td><td class="${gCls}${sp}">${esc(v.line)}<span class="grp-tag ${bCls}">${esc(v.group)}</span></td><td class="num${sp}">${fmtNum(v.wt,2)}</td><td class="num${sp}">${fmtNum(v.prod)}</td><td class="num${sp}">${fmtNum(v.uph)}</td><td class="${stClass(v.st)}${sp}">${fmtPct(v.st)}</td>`;
+            out += `<td class="${sc}${sp}" style="font-weight:700">${esc(v.model)}</td><td class="${gCls}${sp}${v.isCollapsed?' line-cnt-tag':''}"${v.lineTitle?` title="${esc(v.lineTitle)}"`:''}>${esc(v.line)}<span class="grp-tag ${bCls}">${esc(v.group)}</span></td><td class="num${sp}">${fmtNum(v.wt,2)}</td><td class="num${sp}">${fmtNum(v.prod)}</td><td class="num${sp}">${fmtNum(v.uph)}</td><td class="${stClass(v.st)}${sp}">${fmtPct(v.st)}</td>`;
           }
         });
         out += '</tr>';
@@ -2792,21 +2892,19 @@ function renderCompareReport() {
       const a = calcGrp(p.rows, 'ASSY'), u = calcGrp(p.rows, 'AUTO');
       return `<td class="${sCls(p,si)}" colspan="2" style="text-align:right">ASSY:</td><td class="kpi-pill ${stClass(a)}">${a!==null?fmtPct(a,2):'—'}</td><td style="text-align:right">AUTO:</td><td class="kpi-pill ${stClass(u)}" colspan="2">${u!==null?fmtPct(u,2):'—'}</td>`;
     }).join('');
-    return `<table class="rpt-table cmp-compact multi-pairs"><thead>
+    const cCls = getRowMode()==='full' ? '' : ' is-compact';
+    return `<table class="rpt-table cmp-compact multi-pairs${cCls}"><thead>
       <tr class="rpt-kpi-strip"><td style="background:#f8fafc"></td>${kC}</tr>
       <tr class="rpt-hdr-period"><th></th>${pH}</tr>
       <tr class="rpt-hdr-cols"><th>Ca</th>${cH}</tr>
     </thead><tbody>${keys.map(k => secMap[k]()).join('')}</tbody></table>`;
   };
-  const cmpSecHas = (idxs, sk) => {
+  const cmpItemsOf = (i, sk) => {
     const sh = sk==='caA'?'Ca A':(sk==='caC'?'Ca C':'');
-    return idxs.some(i => groupCompareRows(sh ? periods[i].rows.filter(r=>normShift(r.shift)===sh) : periods[i].rows).length > 0);
+    return collapseCmpForPeriod(groupCompareRows(sh ? periods[i].rows.filter(r=>normShift(r.shift)===sh) : periods[i].rows), periods[i].id);
   };
-  const cmpRowCnt = (idxs, secs) => 3 + secs.reduce((sum, sk) => {
-    const sh = sk==='caA'?'Ca A':(sk==='caC'?'Ca C':'');
-    const mx = Math.max(...idxs.map(i => groupCompareRows(sh ? periods[i].rows.filter(r=>normShift(r.shift)===sh) : periods[i].rows).length), 1);
-    return sum + mx + 3;
-  }, 0);
+  const cmpSecHas = (idxs, sk) => idxs.some(i => cmpItemsOf(i, sk).length > 0);
+  const cmpRowCnt = (idxs, secs) => 3 + secs.reduce((sum, sk) => sum + Math.max(...idxs.map(i => cmpItemsOf(i, sk).length), 1) + 3, 0);
   const pdClsC = rows => rows <= 24 ? 'pd-lg' : (rows <= 32 ? 'pd-md' : (rows <= 44 ? 'pd-sm' : 'pd-xs'));
   const allCIdxs = periods.map((_, i) => i);
   const mwCIdxs = allCIdxs.filter(i => periods[i].id.startsWith('m_') || periods[i].id.startsWith('w_'));
@@ -2816,9 +2914,15 @@ function renderCompareReport() {
   const sortLbl = getCmpSortMode()==='model' ? 'Theo Model' : 'ASSY → AUTO';
   const cSpecs = [];
   if (mwCIdxs.length) {
-    [['total','THÁNG & TUẦN — TỔNG'],['caA','THÁNG & TUẦN — CA A'],['caC','THÁNG & TUẦN — CA C']].forEach(([sk, lbl]) => {
-      if (cmpSecHas(mwCIdxs, sk)) cSpecs.push({ idxs: mwCIdxs, secs: [sk], cls: 'pg-mw ' + pdClsC(cmpRowCnt(mwCIdxs, [sk])), sub: lbl });
-    });
+    const mwCAll = ['total','caA','caC'].filter(sk => sk==='total' || cmpSecHas(mwCIdxs, sk));
+    const mwCRows = cmpRowCnt(mwCIdxs, mwCAll);
+    if (mwCRows <= 40) {
+      cSpecs.push({ idxs: mwCIdxs, secs: mwCAll, cls: 'pg-mw ' + pdClsC(mwCRows), sub: 'TỔNG HỢP THÁNG & TUẦN' });
+    } else {
+      [['total','THÁNG & TUẦN — TỔNG'],['caA','THÁNG & TUẦN — CA A'],['caC','THÁNG & TUẦN — CA C']].forEach(([sk, lbl]) => {
+        if (cmpSecHas(mwCIdxs, sk)) cSpecs.push({ idxs: mwCIdxs, secs: [sk], cls: 'pg-mw ' + pdClsC(cmpRowCnt(mwCIdxs, [sk])), sub: lbl });
+      });
+    }
   }
   if (dayCIdxs.length) {
     const daySecs = ['total','caA','caC'].filter(sk => sk==='total' || cmpSecHas(dayCIdxs, sk));
@@ -3775,9 +3879,9 @@ function renderZaloCanvas(target) {
     const wkCmp=document.getElementById('rptWeekCmp')?.value||'';
     const periods=buildDynamicPeriods(state.assy, d, wkSel, wkCmp);
     const secs=[
-      {l:'TOTAL\nTRONG\nNGÀY',bg:'#c6efce',arr:periods.map(p=>groupAssyRows(p.rows))},
-      {l:'Ca A',bg:'#cfe2f3',arr:periods.map(p=>groupAssyRows(p.rows.filter(r=>normShift(r.shift)==='Ca A')))},
-      {l:'Ca C',bg:'#fce4d6',arr:periods.map(p=>groupAssyRows(p.rows.filter(r=>normShift(r.shift)==='Ca C')))},
+      {l:'TOTAL\nTRONG\nNGÀY',bg:'#c6efce',arr:periods.map(p=>collapseAssyForPeriod(groupAssyRows(p.rows),p.id))},
+      {l:'Ca A',bg:'#cfe2f3',arr:periods.map(p=>collapseAssyForPeriod(groupAssyRows(p.rows.filter(r=>normShift(r.shift)==='Ca A')),p.id))},
+      {l:'Ca C',bg:'#fce4d6',arr:periods.map(p=>collapseAssyForPeriod(groupAssyRows(p.rows.filter(r=>normShift(r.shift)==='Ca C')),p.id))},
     ];
     const blkW=[74,52,44,50,38,38];
     const cw=[52]; periods.forEach(()=>cw.push(...blkW));
@@ -3829,9 +3933,9 @@ function renderZaloCanvas(target) {
   const per=buildDynamicPeriods(state.stAuto, d, wkSel, wkCmp);
   const cG=(rows,g)=>{let p=0,s=0; rows.forEach(r=>{if((r.group||'').toUpperCase()!==g)return;const u=lookupUPH(r.model);if(r.wt>0&&u){p+=+r.prod;s+=+r.wt*u;}}); return s>0?p/s:null;};
   const secs=[
-    {l:'Tổng',bg:'#c6efce',sh:'',arr:per.map(p=>groupCompareRows(p.rows))},
-    {l:'Ca A',bg:'#cfe2f3',sh:'Ca A',arr:per.map(p=>groupCompareRows(p.rows.filter(r=>normShift(r.shift)==='Ca A')))},
-    {l:'Ca C',bg:'#fce4d6',sh:'Ca C',arr:per.map(p=>groupCompareRows(p.rows.filter(r=>normShift(r.shift)==='Ca C')))},
+    {l:'Tổng',bg:'#c6efce',sh:'',arr:per.map(p=>collapseCmpForPeriod(groupCompareRows(p.rows),p.id))},
+    {l:'Ca A',bg:'#cfe2f3',sh:'Ca A',arr:per.map(p=>collapseCmpForPeriod(groupCompareRows(p.rows.filter(r=>normShift(r.shift)==='Ca A')),p.id))},
+    {l:'Ca C',bg:'#fce4d6',sh:'Ca C',arr:per.map(p=>collapseCmpForPeriod(groupCompareRows(p.rows.filter(r=>normShift(r.shift)==='Ca C')),p.id))},
   ];
   const blkW=[54,94,40,44,34,40];
   const bsum=blkW.reduce((a,b)=>a+b,0);
@@ -4792,7 +4896,7 @@ function printReportTab(kind) {
 }
 window.addEventListener('beforeprint', applyPrintClasses);
 window.addEventListener('afterprint', clearPrintClasses);
-document.addEventListener('DOMContentLoaded', syncPrintModeSelects);
+document.addEventListener('DOMContentLoaded', () => { syncPrintModeSelects(); syncRowModeSelects(); });
 
 // Leader Paste Modal
 function openLeaderPasteModal() {
