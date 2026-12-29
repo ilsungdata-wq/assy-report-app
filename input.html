@@ -721,6 +721,243 @@
   }
 
 
+
+  /* ===== EXECUTIVE BOSS PRINT CENTER (#bossPrintModal & #bossPrintRoot) ===== */
+  #bossPrintRoot { display: none; }
+  .bp-modal-bg { z-index: 1200; }
+  .bp-modal {
+    width: 97vw; max-width: 1180px; max-height: 95vh;
+    padding: 0; display: flex; flex-direction: column; overflow: hidden;
+    border-radius: 12px; background: #fff;
+  }
+  .bp-hdr {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 12px 18px; border-bottom: 1px solid #e2e8f0;
+    background: linear-gradient(90deg, #0b2e59 0%, #1e3a8a 100%); color: #fff;
+  }
+  .bp-hdr h3 { margin: 0; font-size: 16px; font-weight: 800; color: #fff; letter-spacing: 0.2px; }
+  .bp-hdr-sub { font-size: 11.5px; color: #dbeafe; margin-top: 2px; }
+  .bp-hdr-close {
+    background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 7px; padding: 5px 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .bp-hdr-close:hover { background: rgba(255,255,255,0.28); }
+  .bp-toolbar {
+    padding: 10px 18px; background: #f8fafc; border-bottom: 1px solid #cbd5e1;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .bp-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .bp-lbl { font-size: 11.5px; font-weight: 700; color: #334155; }
+  .bp-toolbar select {
+    padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 6px;
+    font-size: 12px; font-weight: 700; background: #fff; color: #0f172a;
+  }
+  .bp-presets { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .bp-preset {
+    padding: 5px 11px; border-radius: 999px; border: 1px solid #cbd5e1;
+    background: #fff; color: #1e293b; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    transition: all .12s ease;
+  }
+  .bp-preset:hover { border-color: #1e40af; color: #1e3a8a; background: #eff6ff; }
+  .bp-preset.active { background: #0b2e59; border-color: #0b2e59; color: #fff; box-shadow: 0 1px 3px rgba(11,46,89,.25); }
+  .bp-checks {
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+    padding-top: 4px; border-top: 1px dashed #cbd5e1;
+  }
+  .bp-chk {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3.5px 9px; border-radius: 6px; border: 1px solid #cbd5e1;
+    background: #fff; font-size: 11.5px; font-weight: 600; color: #1e293b; cursor: pointer;
+    user-select: none;
+  }
+  .bp-chk input { margin: 0; accent-color: #0b2e59; cursor: pointer; }
+  .bp-chk:has(input:checked) { background: #eff6ff; border-color: #60a5fa; color: #0b2e59; font-weight: 700; }
+  .bp-opt-chk {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11.5px; font-weight: 700; color: #334155; cursor: pointer; margin-left: 4px;
+  }
+  .bp-opt-chk input { margin: 0; accent-color: #0b2e59; }
+  .bp-count-pill {
+    margin-left: auto; padding: 3px 10px; border-radius: 999px;
+    background: #dcfce7; color: #166534; border: 1px solid #86efac;
+    font-size: 11.5px; font-weight: 800; white-space: nowrap;
+  }
+  .bp-count-pill.warn { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+  .bp-preview-area {
+    flex: 1 1 auto; overflow-y: auto; overflow-x: auto;
+    padding: 16px 20px; background: #cbd5e1;
+  }
+  .bp-paper-wrap { max-width: 1090px; margin: 0 auto 18px; }
+  .bp-paper-wrap:last-child { margin-bottom: 4px; }
+  .bp-paper-tag {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; font-weight: 800; color: #1e293b; margin: 0 2px 4px;
+    text-transform: uppercase; letter-spacing: 0.3px;
+  }
+  .bp-paper-frame {
+    background: #fff; border-radius: 3px;
+    box-shadow: 0 6px 20px rgba(15,23,42,0.22);
+    padding: 14px 16px;
+  }
+  .bp-foot {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 10px 18px; border-top: 1px solid #cbd5e1; background: #fff;
+  }
+  .bp-tip { font-size: 11.5px; color: #475569; }
+  .bp-tip b { color: #0f172a; }
+  .bp-empty {
+    background: #fff; border-radius: 8px; padding: 36px 24px; text-align: center;
+    color: #475569; font-size: 13px; font-weight: 600; max-width: 680px; margin: 18px auto;
+    box-shadow: 0 2px 10px rgba(15,23,42,0.08);
+  }
+
+  /* ===== SHARED EXECUTIVE PAGE STYLES (PREVIEW + PRINT) ===== */
+  .bp-page {
+    font-family: "Segoe UI", Inter, Arial, sans-serif;
+    color: #0f172a; background: #fff; width: 100%; box-sizing: border-box;
+    display: flex; flex-direction: column;
+  }
+  .bp-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    border: 1.5px solid #0f172a; border-bottom: 2.5px solid #0b2e59;
+    padding: 6px 12px; background: #f8fafc; margin-bottom: 6px;
+  }
+  .bp-head-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .bp-head-left img { height: 28px; width: auto; object-fit: contain; flex-shrink: 0; }
+  .bp-head-title { font-size: 16px; font-weight: 800; color: #0b2e59; line-height: 1.15; letter-spacing: 0.2px; }
+  .bp-head-sub { font-size: 10px; font-weight: 700; color: #475569; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.35px; }
+  .bp-head-meta { text-align: right; flex-shrink: 0; line-height: 1.3; }
+  .bp-head-date { font-size: 12px; font-weight: 800; color: #0f172a; }
+  .bp-head-pg {
+    display: inline-block; margin-top: 2px; padding: 1px 7px; border-radius: 999px;
+    background: #0b2e59; color: #fff; font-size: 9.5px; font-weight: 800;
+  }
+
+  .bp-kpis {
+    display: grid; gap: 6px; margin-bottom: 6px;
+  }
+  .bp-kpis-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .bp-kpis-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bp-kpis-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bp-kpi {
+    border: 1px solid #cbd5e1; border-left: 4px solid #1e40af; border-radius: 4px;
+    padding: 4px 8px; background: #f8fafc; min-width: 0;
+  }
+  .bp-kpi.k-green { border-left-color: #16a34a; background: #f0fdf4; }
+  .bp-kpi.k-orange { border-left-color: #ea580c; background: #fff7ed; }
+  .bp-kpi.k-red { border-left-color: #dc2626; background: #fef2f2; }
+  .bp-kpi-lbl { font-size: 9.2px; font-weight: 700; color: #475569; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bp-kpi-val { font-size: 13.5px; font-weight: 800; color: #0f172a; line-height: 1.22; font-variant-numeric: tabular-nums; margin-top: 1px; white-space: nowrap; }
+  .bp-kpi-val small { font-size: 9.5px; font-weight: 600; color: #64748b; }
+  .bp-kpi-sub { font-size: 9px; font-weight: 600; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; font-variant-numeric: tabular-nums; }
+  .bp-dl-up { color: #15803d; font-weight: 800; }
+  .bp-dl-dn { color: #b91c1c; font-weight: 800; }
+
+  .bp-table-box { flex: 0 0 auto; width: 100%; }
+  .bp-page .rpt-table { width: 100% !important; border-collapse: collapse; font-family: "Segoe UI", Inter, Arial, sans-serif; }
+  .bp-page.bp-lg .rpt-table { font-size: 11px !important; }
+  .bp-page.bp-lg .rpt-table th, .bp-page.bp-lg .rpt-table td { padding: 3.5px 4px !important; line-height: 1.22 !important; }
+  .bp-page.bp-lg .rpt-hdr-period th { font-size: 12px !important; padding: 4px 4px !important; }
+  .bp-page.bp-lg .rpt-hdr-cols th { font-size: 10px !important; padding: 3px 3px !important; }
+  .bp-page.bp-lg .rpt-kpi-strip td { font-size: 10px !important; padding: 3px 4px !important; }
+  .bp-page.bp-lg .grp-tag { font-size: 7.8px !important; padding: 0.6px 3px !important; }
+  .bp-page.bp-lg .sec-label-total, .bp-page.bp-lg .sec-label-caa, .bp-page.bp-lg .sec-label-cac { font-size: 10.6px !important; width: 54px !important; }
+
+  .bp-page.bp-md .rpt-table { font-size: 10px !important; }
+  .bp-page.bp-md .rpt-table th, .bp-page.bp-md .rpt-table td { padding: 2.3px 3.5px !important; line-height: 1.18 !important; }
+  .bp-page.bp-md .rpt-hdr-period th { font-size: 11.2px !important; padding: 3.5px 3px !important; }
+  .bp-page.bp-md .rpt-hdr-cols th { font-size: 9.2px !important; padding: 2.5px 2px !important; }
+  .bp-page.bp-md .rpt-kpi-strip td { font-size: 9.4px !important; padding: 2.3px 3px !important; }
+  .bp-page.bp-md .grp-tag { font-size: 7.2px !important; padding: 0.4px 2.5px !important; }
+  .bp-page.bp-md .sec-label-total, .bp-page.bp-md .sec-label-caa, .bp-page.bp-md .sec-label-cac { font-size: 9.8px !important; width: 48px !important; }
+
+  .bp-page.bp-sm .rpt-table { font-size: 9.1px !important; }
+  .bp-page.bp-sm .rpt-table th, .bp-page.bp-sm .rpt-table td { padding: 1.6px 2.8px !important; line-height: 1.14 !important; }
+  .bp-page.bp-sm .rpt-hdr-period th { font-size: 10.3px !important; padding: 2.8px 2.5px !important; }
+  .bp-page.bp-sm .rpt-hdr-cols th { font-size: 8.5px !important; padding: 2px 2px !important; }
+  .bp-page.bp-sm .rpt-kpi-strip td { font-size: 8.7px !important; padding: 1.8px 2.5px !important; }
+  .bp-page.bp-sm .grp-tag { font-size: 6.7px !important; padding: 0.3px 2px !important; }
+  .bp-page.bp-sm .sec-label-total, .bp-page.bp-sm .sec-label-caa, .bp-page.bp-sm .sec-label-cac { font-size: 8.9px !important; width: 44px !important; }
+
+  .bp-page.bp-xs .rpt-table { font-size: 8.2px !important; }
+  .bp-page.bp-xs .rpt-table th, .bp-page.bp-xs .rpt-table td { padding: 1.1px 2px !important; line-height: 1.09 !important; }
+  .bp-page.bp-xs .rpt-hdr-period th { font-size: 9.4px !important; padding: 2px 2px !important; }
+  .bp-page.bp-xs .rpt-hdr-cols th { font-size: 7.8px !important; padding: 1.5px 1.5px !important; }
+  .bp-page.bp-xs .rpt-kpi-strip td { font-size: 8px !important; padding: 1.4px 2px !important; }
+  .bp-page.bp-xs .grp-tag { font-size: 6.1px !important; padding: 0.2px 1.6px !important; }
+  .bp-page.bp-xs .sec-label-total, .bp-page.bp-xs .sec-label-caa, .bp-page.bp-xs .sec-label-cac { font-size: 8px !important; width: 40px !important; }
+
+  .bp-page .ld-table th, .bp-page .ld-table td { font-size: 9px !important; padding: 2.5px 2px !important; line-height: 1.2 !important; }
+  .bp-page .ld-table .rpt-hdr-period th { font-size: 10.2px !important; padding: 3px 2px !important; }
+  .bp-page .ld-table .rpt-hdr-cols th { font-size: 8.3px !important; padding: 2.5px 2px !important; }
+
+  .bp-chart-box {
+    border: 1.5px solid #0f172a; border-radius: 4px; padding: 10px 14px; background: #fff;
+  }
+  .bp-chart-title { font-size: 13.5px; font-weight: 800; color: #0b2e59; text-align: center; margin-bottom: 6px; }
+  .bp-chart-legend {
+    display: flex; justify-content: center; gap: 18px; font-size: 10.5px; font-weight: 700;
+    color: #334155; margin-bottom: 6px;
+  }
+  .bp-lg-dot { display: inline-block; width: 11px; height: 11px; border-radius: 2px; vertical-align: -1px; margin-right: 5px; }
+  .bp-lg-line { display: inline-block; width: 16px; border-top: 2px dashed #16a34a; vertical-align: 3px; margin-right: 5px; }
+  .bp-chart-svg svg { width: 100%; height: auto; max-height: 118mm; display: block; margin: 0 auto; }
+  .bp-chart-summary {
+    display: flex; justify-content: center; gap: 16px; flex-wrap: wrap;
+    margin-top: 8px; padding-top: 7px; border-top: 1px dashed #cbd5e1;
+    font-size: 10.5px; font-weight: 700; color: #1e293b;
+  }
+
+  .bp-sig {
+    width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 8px;
+  }
+  .bp-sig th {
+    border: 1px solid #334155; background: #f1f5f9; padding: 2.5px 4px;
+    font-size: 9.2px; font-weight: 700; text-align: center; color: #0f172a;
+  }
+  .bp-sig td {
+    border: 1px solid #334155; height: 42px; vertical-align: bottom; text-align: center;
+    padding: 3px 4px; font-size: 9.8px; font-weight: 700; color: #0f172a;
+  }
+  .bp-foot-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 4px; font-size: 8.6px; color: #475569; font-weight: 600;
+  }
+  .bp-page.bp-slip-wrap .print-slip-page {
+    border: none !important; padding: 0 !important; margin: 0 !important;
+  }
+  .bp-page.bp-slip-wrap .slip-tbl td.slip-sign { height: 24px !important; }
+  .bp-page.bp-slip-wrap .slip-approve-tbl td { height: 56px !important; }
+  .bp-page.bp-slip-wrap .slip-tbl th, .bp-page.bp-slip-wrap .slip-tbl td { padding: 3px 3px; font-size: 9.8px; }
+  .bp-page.bp-slip-wrap .slip-rules-box { font-size: 9.2px; line-height: 1.3; }
+
+  @media print {
+    body.printing-boss > *:not(#bossPrintRoot) { display: none !important; }
+    body.printing-boss #bossPrintRoot {
+      display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important;
+      background: #fff !important;
+    }
+    body.printing-boss #bossPrintRoot .bp-page {
+      width: 100% !important; margin: 0 !important; padding: 0 !important;
+      page-break-after: always !important; break-after: page !important;
+      page-break-inside: avoid !important; break-inside: avoid !important;
+    }
+    body.printing-boss #bossPrintRoot .bp-page:last-child {
+      page-break-after: auto !important; break-after: auto !important;
+    }
+    body.printing-boss #bossPrintRoot .bp-head { padding: 4px 10px !important; margin-bottom: 4px !important; }
+    body.printing-boss #bossPrintRoot .bp-head-left img { height: 25px !important; }
+    body.printing-boss #bossPrintRoot .bp-head-title { font-size: 15px !important; }
+    body.printing-boss #bossPrintRoot .bp-kpis { gap: 5px !important; margin-bottom: 4px !important; }
+    body.printing-boss #bossPrintRoot .bp-kpi { padding: 3px 7px !important; }
+    body.printing-boss #bossPrintRoot .bp-kpi-val { font-size: 12.5px !important; }
+    body.printing-boss #bossPrintRoot .bp-sig { margin-top: 6px !important; }
+    body.printing-boss #bossPrintRoot .bp-sig td { height: 36px !important; }
+    body.printing-boss #bossPrintRoot .bp-chart-svg svg { max-height: 118mm !important; }
+    body.printing-boss #bossPrintRoot .bp-page.bp-slip-wrap .slip-approve-tbl td { height: 52px !important; }
+    body.printing-boss #bossPrintRoot .bp-page.bp-slip-wrap .slip-tbl td.slip-sign { height: 22px !important; }
+  }
+
   /* ===== V5 DYNAMIC PERIOD PAIR STYLING ===== */
   .rpt-table.multi-pairs { font-size: 10.5px; }
   .rpt-table.multi-pairs th, .rpt-table.multi-pairs td { padding: 2.5px 3px; }
@@ -809,6 +1046,7 @@
         <button class="sync-pill" id="btnAutoSync" onclick="toggleAutoSync()" title="Tự đồng bộ mỗi 3 giây khi có người nhập mới"><span class="sync-dot"></span><span id="autoSyncLbl">Tự cập nhật</span></button>
         <button class="btn btn-purple btn-sm" onclick="switchTab('settings')">⚙ Cài đặt UPH &amp; Line</button>
         <button class="btn btn-green-soft btn-sm" onclick="exportFormattedExcel()" title="Xuất file Excel (.xlsx) chuẩn mẫu có đầy đủ format & công thức (tự theo tab đang mở: ASSY/AUTO hoặc Leader KPI)">📗 Xuất Excel (.xlsx)</button>
+        <button class="btn btn-dark btn-sm" onclick="openBossPrintModal('auto')" title="Trung tâm in báo cáo hàng ngày trình sếp (A4 ngang, xem trước trực tiếp)">🖨 In báo cáo</button>
         <button class="btn btn-zalo btn-sm" onclick="openZaloModal('auto')">📷 Copy ảnh Zalo</button>
         <button class="btn btn-sm" id="btnSheetCfg" onclick="openSheetConfigModal()" title="Cấu hình link Google Sheets API">☁ Sheets</button>
         <button class="btn btn-sm" onclick="refreshFromSource(true)" title="Làm mới dữ liệu">↻</button>
@@ -911,7 +1149,7 @@
             <button class="btn btn-zalo btn-sm" onclick="openZaloModal('assy')">📷 Copy ảnh Zalo</button>
             <select id="rptRowMode" onchange="setRowMode(this.value)" title="Ẩn bớt/gom dòng để bảng to rõ hơn (tổng TOTAL, ST%, Nor/B3 luôn giữ nguyên)" style="padding:4px 6px;border:1px solid #93c5fd;background:#eff6ff;color:#1e3a8a;border-radius:6px;font-size:11.5px;font-weight:700"><option value="model_mw" selected>Dòng: Gom Model (M/W)</option><option value="model_all">Dòng: Gom tất cả Model</option><option value="hide_mw">Dòng: Ẩn chi tiết M/W</option><option value="full">Dòng: Đầy đủ từng Line</option></select>
             <select id="rptPrintMode" onchange="setPrintMode(this.value)" title="Chế độ in A4 ngang" style="padding:4px 6px;border:1px solid var(--border);border-radius:6px;font-size:11.5px;font-weight:700"><option value="split" selected>In: Tách trang to</option><option value="fit">In: 1 trang gọn</option></select>
-            <button class="btn btn-dark btn-sm" onclick="printReportTab('assy')">🖨 In / PDF</button>
+            <button class="btn btn-dark btn-sm" onclick="openBossPrintModal('assy')">🖨 In / PDF</button>
           </div>
         </div>
 
@@ -956,7 +1194,7 @@
             <button class="btn btn-zalo btn-sm" onclick="openZaloModal('compare')">📷 Copy ảnh Zalo</button>
             <select id="cmpRowMode" onchange="setRowMode(this.value)" title="Ẩn bớt/gom dòng để bảng to rõ hơn (tổng ST ASSY%, ST AUTO%, GAP luôn giữ nguyên)" style="padding:4px 6px;border:1px solid #93c5fd;background:#eff6ff;color:#1e3a8a;border-radius:6px;font-size:11.5px;font-weight:700"><option value="model_mw" selected>Dòng: Gom Model (M/W)</option><option value="model_all">Dòng: Gom tất cả Model</option><option value="hide_mw">Dòng: Ẩn chi tiết M/W</option><option value="full">Dòng: Đầy đủ từng Line</option></select>
             <select id="cmpPrintMode" onchange="setPrintMode(this.value)" title="Chế độ in A4 ngang" style="padding:4px 6px;border:1px solid var(--border);border-radius:6px;font-size:11.5px;font-weight:700"><option value="split" selected>In: Tách trang to</option><option value="fit">In: 1 trang gọn</option></select>
-            <button class="btn btn-dark btn-sm" onclick="printReportTab('compare')">🖨 In / PDF</button>
+            <button class="btn btn-dark btn-sm" onclick="openBossPrintModal('compare')">🖨 In / PDF</button>
           </div>
         </div>
 
@@ -1336,6 +1574,71 @@
     </div>
   </div>
 </div>
+
+<!-- Executive Boss Print Center Modal -->
+<div class="modal-bg bp-modal-bg" id="bossPrintModal">
+  <div class="modal bp-modal">
+    <div class="bp-hdr">
+      <div>
+        <h3>🖨 Trung tâm In Báo Cáo Hàng Ngày Trình Sếp</h3>
+        <div class="bp-hdr-sub">Khổ A4 ngang · Tự căn vừa khít 1 trang / báo cáo · Đồng bộ phông chữ &amp; thẻ KPI tổng quan</div>
+      </div>
+      <button class="bp-hdr-close" onclick="closeModal('bossPrintModal')">✕ Đóng</button>
+    </div>
+
+    <div class="bp-toolbar">
+      <div class="bp-row">
+        <span class="bp-lbl">Ngày báo cáo:</span>
+        <select id="bpDateSelect" onchange="renderBossPrintPreview()"></select>
+        <span class="bp-lbl" style="margin-left:6px">Bộ mẫu nhanh:</span>
+        <div class="bp-presets">
+          <button type="button" class="bp-preset active" id="bpPre_daily" onclick="applyBossPreset('daily')">⭐ Họp sáng (3 trang)</button>
+          <button type="button" class="bp-preset" id="bpPre_full_prod" onclick="applyBossPreset('full_prod')">📊 Đầy đủ SX (5 trang)</button>
+          <button type="button" class="bp-preset" id="bpPre_all" onclick="applyBossPreset('all')">🏆 Trọn bộ + Leader</button>
+          <button type="button" class="bp-preset" id="bpPre_leader" onclick="applyBossPreset('leader')">👤 Chỉ Leader</button>
+        </div>
+      </div>
+      <div class="bp-row">
+        <span class="bp-lbl">Hiển thị dòng:</span>
+        <select id="bpRowMode" onchange="renderBossPrintPreview()">
+          <option value="model_mw" selected>Gom Model (M/W)</option>
+          <option value="model_all">Gom tất cả Model</option>
+          <option value="hide_mw">Ẩn chi tiết M/W</option>
+          <option value="full">Đầy đủ từng Line</option>
+        </select>
+        <span class="bp-lbl" style="margin-left:6px">Sắp xếp So Sánh:</span>
+        <select id="bpSortMode" onchange="renderBossPrintPreview()">
+          <option value="group" selected>ASSY → AUTO</option>
+          <option value="model">Theo Model</option>
+        </select>
+        <label class="bp-opt-chk"><input type="checkbox" id="bp_show_kpi" checked onchange="renderBossPrintPreview()"> Kèm thẻ KPI đầu trang</label>
+        <label class="bp-opt-chk"><input type="checkbox" id="bp_show_sign" checked onchange="renderBossPrintPreview()"> Kèm ô chữ ký cuối trang</label>
+        <span class="bp-count-pill" id="bpCountPill">Sẵn sàng in: 3 trang A4 ngang</span>
+      </div>
+      <div class="bp-checks">
+        <label class="bp-chk"><input type="checkbox" id="bp_assy_day" checked onchange="onBossChkChange()"> ASSY — Ngày</label>
+        <label class="bp-chk"><input type="checkbox" id="bp_assy_mw" onchange="onBossChkChange()"> ASSY — Tháng/Tuần</label>
+        <label class="bp-chk"><input type="checkbox" id="bp_cmp_day" checked onchange="onBossChkChange()"> So Sánh — Ngày</label>
+        <label class="bp-chk"><input type="checkbox" id="bp_cmp_mw" onchange="onBossChkChange()"> So Sánh — Tháng/Tuần</label>
+        <label class="bp-chk"><input type="checkbox" id="bp_cmp_chart" checked onchange="onBossChkChange()"> Biểu đồ ST%</label>
+        <label class="bp-chk"><input type="checkbox" id="bp_ld_sum" onchange="onBossLeaderChkChange()"> Leader — Tổng hợp</label>
+        <label class="bp-chk"><input type="checkbox" id="bp_ld_a" onchange="onBossLeaderChkChange()"> Leader — Form Ca A</label>
+        <label class="bp-chk"><input type="checkbox" id="bp_ld_c" onchange="onBossLeaderChkChange()"> Leader — Form Ca C</label>
+      </div>
+    </div>
+
+    <div class="bp-preview-area" id="bpPreviewWrap"></div>
+
+    <div class="bp-foot">
+      <div class="bp-tip">💡 Khi hộp thoại in mở ra: chọn <b>Khổ A4 · Ngang (Landscape) · Lề Tối thiểu · Tỉ lệ 100% · Bật Đồ họa nền</b></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn" onclick="closeModal('bossPrintModal')">Đóng</button>
+        <button class="btn btn-dark" id="btnBpPrintNow" onclick="executeBossPrint()">🖨 In / Lưu PDF ngay (3 trang)</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="bossPrintRoot" aria-hidden="true"></div>
 
 <!-- Zalo Copy Modal -->
 <div class="modal-bg" id="zaloModal">
@@ -4730,7 +5033,7 @@ function printCurrentLeaderForm() {
 }
 function printLeaderTabCurrent() {
   if (ldSubTab === 'input') printCurrentLeaderForm();
-  else window.print();
+  else openBossPrintModal('leader');
 }
 
 function fmtNowVN() {
@@ -4875,6 +5178,12 @@ function syncPrintModeSelects() {
   ['rptPrintMode', 'cmpPrintMode'].forEach(id => { const el = document.getElementById(id); if (el) el.value = m; });
 }
 function applyPrintClasses() {
+  if (document.body.classList.contains('printing-boss')) return;
+  if (document.getElementById('bossPrintModal')?.classList.contains('open')) {
+    renderBossPrintPreview();
+    document.body.classList.add('printing-boss');
+    return;
+  }
   syncPrintModeSelects();
   const isSplit = getPrintMode() === 'split';
   document.body.classList.remove('print-split', 'printing-compare', 'printing-leader-form');
@@ -4888,7 +5197,7 @@ function applyPrintClasses() {
   }
 }
 function clearPrintClasses() {
-  document.body.classList.remove('print-split', 'printing-compare', 'printing-leader-form', 'printing-leader-slip');
+  document.body.classList.remove('print-split', 'printing-compare', 'printing-leader-form', 'printing-leader-slip', 'printing-boss');
 }
 function printReportTab(kind) {
   if (kind === 'assy') renderAssyReport();
@@ -4902,6 +5211,776 @@ function printReportTab(kind) {
 }
 window.addEventListener('beforeprint', applyPrintClasses);
 window.addEventListener('afterprint', clearPrintClasses);
+
+// ===== EXECUTIVE BOSS PRINT CENTER =====
+const BOSS_PRESETS = {
+  daily:     { bp_assy_day:1, bp_assy_mw:0, bp_cmp_day:1, bp_cmp_mw:0, bp_cmp_chart:1, bp_ld_sum:0, bp_ld_a:0, bp_ld_c:0 },
+  full_prod: { bp_assy_day:1, bp_assy_mw:1, bp_cmp_day:1, bp_cmp_mw:1, bp_cmp_chart:1, bp_ld_sum:0, bp_ld_a:0, bp_ld_c:0 },
+  all:       { bp_assy_day:1, bp_assy_mw:1, bp_cmp_day:1, bp_cmp_mw:1, bp_cmp_chart:1, bp_ld_sum:1, bp_ld_a:1, bp_ld_c:1 },
+  leader:    { bp_assy_day:0, bp_assy_mw:0, bp_cmp_day:0, bp_cmp_mw:0, bp_cmp_chart:0, bp_ld_sum:1, bp_ld_a:1, bp_ld_c:1 },
+  assy:      { bp_assy_day:1, bp_assy_mw:1, bp_cmp_day:0, bp_cmp_mw:0, bp_cmp_chart:0, bp_ld_sum:0, bp_ld_a:0, bp_ld_c:0 },
+  compare:   { bp_assy_day:0, bp_assy_mw:0, bp_cmp_day:1, bp_cmp_mw:1, bp_cmp_chart:1, bp_ld_sum:0, bp_ld_a:0, bp_ld_c:0 },
+};
+let _bpActivePreset = 'daily';
+let _bpLeaderLoading = false;
+
+function bpLogoUrl() {
+  const s1 = document.getElementById('hdrLogo')?.src;
+  const s2 = document.getElementById('rptLogo')?.src;
+  if (s1 && !s1.endsWith('/undefined')) return s1;
+  if (s2 && !s2.endsWith('/undefined')) return s2;
+  if (typeof SEED_DATA !== 'undefined' && SEED_DATA.logo) return SEED_DATA.logo;
+  return './logo.png';
+}
+
+function bpSetPresetHighlight(name) {
+  _bpActivePreset = name || '';
+  ['daily','full_prod','all','leader'].forEach(k => {
+    document.getElementById('bpPre_' + k)?.classList.toggle('active', k === _bpActivePreset);
+  });
+}
+
+function populateBossDates(preferDate) {
+  const sel = document.getElementById('bpDateSelect');
+  if (!sel) return;
+  const prev = preferDate || sel.value;
+  const ds = new Set();
+  (state.assy || []).forEach(r => { if (r.date) ds.add(r.date); });
+  (state.stAuto || []).forEach(r => { if (r.date) ds.add(r.date); });
+  (leaderState?.leaderKpi || []).forEach(r => { if (r.date) ds.add(r.date); });
+  const sorted = [...ds].sort().reverse();
+  sel.innerHTML = sorted.length
+    ? sorted.map(d => `<option value="${d}">${fmtDateVN(d)} (${fmtWeek(d)})</option>`).join('')
+    : '<option value="">Chưa có dữ liệu</option>';
+  if (prev && sorted.includes(prev)) sel.value = prev;
+  else if (sorted.length) sel.value = sorted[0];
+}
+
+function bpHasLeaderChecked() {
+  return ['bp_ld_sum','bp_ld_a','bp_ld_c'].some(id => document.getElementById(id)?.checked);
+}
+
+async function bpEnsureLeaderLoaded() {
+  if ((leaderState?.leaderKpi || []).length > 0 || _bpLeaderLoading) return;
+  if (typeof loadLeaderData !== 'function') return;
+  const canLoad = (typeof isGsheetReady === 'function' && isGsheetReady()) || (typeof IS_SERVER !== 'undefined' && IS_SERVER);
+  if (!canLoad) return;
+  _bpLeaderLoading = true;
+  renderBossPrintPreview();
+  try {
+    await loadLeaderData(false);
+    populateBossDates(document.getElementById('bpDateSelect')?.value);
+  } catch (e) {
+    console.warn('Boss Print loadLeaderData failed:', e);
+  } finally {
+    _bpLeaderLoading = false;
+    renderBossPrintPreview();
+  }
+}
+
+function applyBossPreset(name) {
+  const cfg = BOSS_PRESETS[name];
+  if (!cfg) return;
+  Object.entries(cfg).forEach(([id, v]) => {
+    const el = document.getElementById(id);
+    if (el) el.checked = !!v;
+  });
+  bpSetPresetHighlight(name);
+  if (bpHasLeaderChecked() && !(leaderState?.leaderKpi || []).length) {
+    bpEnsureLeaderLoaded();
+  } else {
+    renderBossPrintPreview();
+  }
+}
+
+function onBossChkChange() {
+  bpSetPresetHighlight('');
+  renderBossPrintPreview();
+}
+
+function onBossLeaderChkChange() {
+  bpSetPresetHighlight('');
+  if (bpHasLeaderChecked() && !(leaderState?.leaderKpi || []).length) {
+    bpEnsureLeaderLoaded();
+  } else {
+    renderBossPrintPreview();
+  }
+}
+
+function openBossPrintModal(presetHint) {
+  let preferDate = '';
+  const activeTab = document.querySelector('.panel.active')?.id || 'tab-report';
+  if (presetHint === 'assy' || (presetHint === 'auto' && activeTab === 'tab-report')) {
+    preferDate = document.getElementById('rptDateSelect')?.value || '';
+  } else if (presetHint === 'compare' || (presetHint === 'auto' && activeTab === 'tab-compare')) {
+    preferDate = document.getElementById('cmpDateSelect')?.value || '';
+  } else if (presetHint === 'leader' || (presetHint === 'auto' && activeTab === 'tab-leader')) {
+    preferDate = document.getElementById('ldDateSelect')?.value || '';
+  }
+  if (!preferDate) {
+    preferDate = document.getElementById('rptDateSelect')?.value
+      || document.getElementById('cmpDateSelect')?.value
+      || '';
+  }
+  populateBossDates(preferDate);
+  const rmEl = document.getElementById('bpRowMode');
+  if (rmEl && typeof getRowMode === 'function') rmEl.value = getRowMode();
+  const smEl = document.getElementById('bpSortMode');
+  if (smEl && typeof getCmpSortMode === 'function') smEl.value = getCmpSortMode();
+  const usePreset = (!presetHint || presetHint === 'auto') ? 'daily' : (BOSS_PRESETS[presetHint] ? presetHint : 'daily');
+  applyBossPreset(usePreset);
+  document.getElementById('bossPrintModal').classList.add('open');
+}
+
+function bpCollapseAssy(grpRes, periodId, rm) {
+  const isMW = periodId.startsWith('m_') || periodId.startsWith('w_');
+  if (rm === 'full') return grpRes;
+  if (rm === 'hide_mw' && isMW) return { ...grpRes, items: [] };
+  if (rm === 'model_all' || (rm === 'model_mw' && isMW)) {
+    const map = new Map();
+    for (const it of grpRes.items) {
+      const k = canonModelKey(it.model);
+      if (!map.has(k)) map.set(k, { model: it.model, lines: new Set(), wt: 0, prod: 0, std: 0, miss: false, uph100: it.uph100, isB3: it.isB3 });
+      const o = map.get(k);
+      if (it.line) o.lines.add(it.line);
+      o.wt += it.wt;
+      o.prod += it.prod;
+      if (it.uph100 && it.wt > 0) o.std += it.wt * it.uph100;
+      else if (it.prod > 0) o.miss = true;
+    }
+    const items = Array.from(map.values()).map(o => {
+      const lArr = Array.from(o.lines).sort((a,b) => a.localeCompare(b,'en',{numeric:true}));
+      return {
+        model: o.model,
+        line: lArr.length > 1 ? `${lArr.length} line` : (lArr[0] || ''),
+        lineTitle: lArr.join(', '),
+        isCollapsed: lArr.length > 1,
+        wt: o.wt, prod: o.prod, uph100: o.uph100,
+        uphAvg: o.wt > 0 ? o.prod / o.wt : null,
+        st: (!o.miss && o.std > 0) ? o.prod / o.std : null,
+        isB3: o.isB3,
+      };
+    }).sort((a,b) => canonModelKey(a.model).localeCompare(canonModelKey(b.model)));
+    return { ...grpRes, items };
+  }
+  return grpRes;
+}
+
+function bpGroupCmp(rows, sortMode) {
+  const map = new Map();
+  for (const r of rows) {
+    const grp = String(r.group || '').toUpperCase();
+    const key = `${canonModelKey(r.model)}|||${canonLine(r.line).toLowerCase()}|||${grp}`;
+    if (!map.has(key)) map.set(key, { model: r.model, line: canonLine(r.line), group: grp, wt: 0, prod: 0, std: 0 });
+    const o = map.get(key);
+    const u = lookupUPH(r.model);
+    if (+r.wt > 0 && u) { o.wt += +r.wt; o.prod += +r.prod; o.std += +r.wt * u; }
+  }
+  const items = Array.from(map.values()).map(o => ({
+    ...o,
+    uph: o.wt > 0 ? o.prod / o.wt : 0,
+    st: o.std > 0 ? o.prod / o.std : null,
+  }));
+  return sortCmpItems(items, sortMode);
+}
+
+function bpCollapseCmp(items, periodId, rm, sortMode) {
+  const isMW = periodId.startsWith('m_') || periodId.startsWith('w_');
+  if (rm === 'full') return items;
+  if (rm === 'hide_mw' && isMW) return [];
+  if (rm === 'model_all' || (rm === 'model_mw' && isMW)) {
+    const map = new Map();
+    for (const it of items) {
+      const g = String(it.group || '').toUpperCase();
+      const k = `${canonModelKey(it.model)}|||${g}`;
+      if (!map.has(k)) map.set(k, { model: it.model, lines: new Set(), group: g, wt: 0, prod: 0, std: 0 });
+      const o = map.get(k);
+      if (it.line) o.lines.add(it.line);
+      o.wt += it.wt; o.prod += it.prod; o.std += it.std;
+    }
+    const out = Array.from(map.values()).map(o => {
+      const lArr = Array.from(o.lines).sort((a,b) => a.localeCompare(b,'en',{numeric:true}));
+      return {
+        model: o.model,
+        line: lArr.length > 1 ? `${lArr.length} line` : (lArr[0] || ''),
+        lineTitle: lArr.join(', '),
+        isCollapsed: lArr.length > 1,
+        group: o.group, wt: o.wt, prod: o.prod, std: o.std,
+        uph: o.wt > 0 ? o.prod / o.wt : 0,
+        st: o.std > 0 ? o.prod / o.std : null,
+      };
+    });
+    return sortCmpItems(out, sortMode);
+  }
+  return items;
+}
+
+function bpCalcGrp(rows, grp) {
+  let prod = 0, std = 0;
+  for (const r of rows) {
+    if (String(r.group || '').toUpperCase() !== grp) continue;
+    const u = lookupUPH(r.model);
+    if (+r.wt > 0 && u) { prod += +r.prod; std += +r.wt * u; }
+  }
+  return std > 0 ? prod / std : null;
+}
+
+function bpTierCls(rows, hasKpi, hasSign) {
+  const eff = rows + (hasKpi ? 4 : 0) + (hasSign ? 3 : 0);
+  return eff <= 25 ? 'bp-lg' : (eff <= 33 ? 'bp-md' : (eff <= 45 ? 'bp-sm' : 'bp-xs'));
+}
+
+function bpSigFooter(sigs, showSign, selDate, printedAt, pageIdx, totalPgs) {
+  const preparer = sigs[0]?.name || '—';
+  const sigTbl = showSign ? `<table class="bp-sig">
+    <thead><tr>${sigs.map(s => `<th>${esc(s.role)}</th>`).join('')}</tr></thead>
+    <tbody><tr>${sigs.map(s => `<td>${esc(s.name || '')}</td>`).join('')}</tr></tbody>
+  </table>` : '';
+  return `${sigTbl}<div class="bp-foot-meta">
+    <span>IL-SUNG TECH · Báo cáo ngày ${esc(fmtDateVN(selDate))} · Người lập: <b>${esc(preparer)}</b></span>
+    <span>In lúc: ${esc(printedAt)} · Trang ${pageIdx}/${totalPgs}</span>
+  </div>`;
+}
+
+function bpDeltaBadge(cur, prev, unit, dec) {
+  if (cur === null || prev === null || !Number.isFinite(cur) || !Number.isFinite(prev)) return '';
+  const d = cur - prev;
+  const cls = d >= 0 ? 'bp-dl-up' : 'bp-dl-dn';
+  const arrow = d >= 0 ? '▲' : '▼';
+  return ` <span class="${cls}">${arrow}${Math.abs(d).toFixed(dec)}${unit}</span>`;
+}
+
+function bpWrapPage(opts) {
+  const { title, sub, selDate, pageIdx, totalPgs, tierCls, kpiHtml, bodyHtml, sigs, showSign, printedAt, extraCls } = opts;
+  const logo = bpLogoUrl();
+  return `<div class="bp-page ${tierCls || 'bp-lg'}${extraCls ? ' ' + extraCls : ''}">
+    <div class="bp-head">
+      <div class="bp-head-left">
+        <img src="${logo}" alt="IL-SUNG TECH" onerror="this.style.display='none'">
+        <div>
+          <div class="bp-head-title">${esc(title)}</div>
+          <div class="bp-head-sub">${esc(sub)}</div>
+        </div>
+      </div>
+      <div class="bp-head-meta">
+        <div class="bp-head-date">Ngày: ${esc(fmtDateVN(selDate))}</div>
+        <div class="bp-head-pg">Trang ${pageIdx}/${totalPgs}</div>
+      </div>
+    </div>
+    ${kpiHtml || ''}
+    <div class="bp-table-box">${bodyHtml}</div>
+    ${bpSigFooter(sigs, showSign, selDate, printedAt, pageIdx, totalPgs)}
+  </div>`;
+}
+
+function bpAssyKpiCards(periods, selDate) {
+  const pMC = periods.find(p => p.id === 'm_curr');
+  const pWC = periods.find(p => p.id === 'w_curr');
+  const pWP = periods.find(p => p.id === 'w_prev');
+  const pDC = periods.find(p => p.id === 'd_curr');
+  const pDP = periods.find(p => p.id === 'd_prev');
+  if (!pMC || !pWC || !pDC) return '';
+  const mAll = groupAssyRows(pMC.rows), wAll = groupAssyRows(pWC.rows), dAll = groupAssyRows(pDC.rows);
+  const wPrv = pWP ? groupAssyRows(pWP.rows) : null;
+  const dPrv = pDP ? groupAssyRows(pDP.rows) : null;
+  const cAD = groupAssyRows(pDC.rows.filter(r => normShift(r.shift) === 'Ca A'));
+  const cCD = groupAssyRows(pDC.rows.filter(r => normShift(r.shift) === 'Ca C'));
+  const stAccent = v => (v === null || !Number.isFinite(v)) ? '' : (v > 0.6 ? 'k-green' : (v >= 0.5 ? 'k-orange' : 'k-red'));
+  const wStDl = wPrv && wAll.stAll.val !== null && wPrv.stAll.val !== null ? bpDeltaBadge(wAll.stAll.val*100, wPrv.stAll.val*100, ' đ%', 1) : '';
+  const dStDl = dPrv && dAll.stAll.val !== null && dPrv.stAll.val !== null ? bpDeltaBadge(dAll.stAll.val*100, dPrv.stAll.val*100, ' đ%', 1) : '';
+  return `<div class="bp-kpis bp-kpis-5">
+    <div class="bp-kpi ${stAccent(mAll.stAll.val)}"><div class="bp-kpi-lbl">Tháng ${esc(pMC.title)}</div><div class="bp-kpi-val">${fmtNum(mAll.totalProd)} <small>pcs</small></div><div class="bp-kpi-sub">${fmtNum(mAll.totalWt,1)}h · UPH ${fmtNum(mAll.totalUph)} · ST ${fmtPct(mAll.stAll.val)}</div></div>
+    <div class="bp-kpi ${stAccent(wAll.stAll.val)}"><div class="bp-kpi-lbl">Tuần ${esc(pWC.title)}${pWP?' vs '+esc(pWP.title):''}</div><div class="bp-kpi-val">${fmtNum(wAll.totalProd)} <small>pcs</small></div><div class="bp-kpi-sub">ST ${fmtPct(wAll.stAll.val)}${wStDl} · UPH ${fmtNum(wAll.totalUph)}</div></div>
+    <div class="bp-kpi ${stAccent(dAll.stAll.val)}"><div class="bp-kpi-lbl">Ngày ${esc(fmtDateVN(selDate))}</div><div class="bp-kpi-val">${fmtNum(dAll.totalProd)} <small>pcs</small></div><div class="bp-kpi-sub">ST ${fmtPct(dAll.stAll.val)}${dStDl} · ${fmtNum(dAll.totalWt,1)}h</div></div>
+    <div class="bp-kpi ${stAccent(cAD.stAll.val)}"><div class="bp-kpi-lbl">Ca A (${esc(fmtDateVN(selDate))})</div><div class="bp-kpi-val">${fmtNum(cAD.totalProd)} <small>pcs</small></div><div class="bp-kpi-sub">UPH ${fmtNum(cAD.totalUph)} · ST ${fmtPct(cAD.stAll.val)}</div></div>
+    <div class="bp-kpi ${stAccent(cCD.stAll.val)}"><div class="bp-kpi-lbl">Ca C (${esc(fmtDateVN(selDate))})</div><div class="bp-kpi-val">${fmtNum(cCD.totalProd)} <small>pcs</small></div><div class="bp-kpi-sub">UPH ${fmtNum(cCD.totalUph)} · ST ${fmtPct(cCD.stAll.val)}</div></div>
+  </div>`;
+}
+
+function bpCmpKpiCards(periods, selDate) {
+  const pMC = periods.find(p => p.id === 'm_curr');
+  const pWC = periods.find(p => p.id === 'w_curr');
+  const pWP = periods.find(p => p.id === 'w_prev');
+  const pDC = periods.find(p => p.id === 'd_curr');
+  if (!pMC || !pWC || !pDC) return '';
+  const mA = bpCalcGrp(pMC.rows,'ASSY'), mU = bpCalcGrp(pMC.rows,'AUTO');
+  const wA = bpCalcGrp(pWC.rows,'ASSY'), wU = bpCalcGrp(pWC.rows,'AUTO');
+  const bA = pWP ? bpCalcGrp(pWP.rows,'ASSY') : null, bU = pWP ? bpCalcGrp(pWP.rows,'AUTO') : null;
+  const dA = bpCalcGrp(pDC.rows,'ASSY'), dU = bpCalcGrp(pDC.rows,'AUTO');
+  const gapCard = (lbl, a, u, extraSub) => {
+    const g = (a !== null && u !== null) ? (u - a) * 100 : null;
+    const cls = g === null ? '' : (g >= 0 ? 'k-green' : 'k-red');
+    return `<div class="bp-kpi ${cls}"><div class="bp-kpi-lbl">${lbl}</div><div class="bp-kpi-val">${a!==null?fmtPct(a,2):'—'} <small>vs</small> ${u!==null?fmtPct(u,2):'—'}</div><div class="bp-kpi-sub">GAP: <b>${g!==null?fmtGap(g)+' đ%':'—'}</b>${extraSub||''}</div></div>`;
+  };
+  const wkExtra = (wA !== null && bA !== null && wU !== null && bU !== null)
+    ? ` · ASSY${bpDeltaBadge(wA*100,bA*100,'',1)} AUTO${bpDeltaBadge(wU*100,bU*100,'',1)}` : '';
+  return `<div class="bp-kpis bp-kpis-3">
+    ${gapCard(`${esc(pMC.title)} · ASSY vs AUTO`, mA, mU, '')}
+    ${gapCard(`Tuần ${esc(pWC.title)} · ASSY vs AUTO`, wA, wU, wkExtra)}
+    ${gapCard(`Ngày ${esc(fmtDateVN(selDate))} · ASSY vs AUTO`, dA, dU, '')}
+  </div>`;
+}
+
+function bpBuildAssyTable(periods, subsetIdxs, yr, onlySecs, rowMode) {
+  const subP = subsetIdxs.map(i => periods[i]);
+  const secTotal = subP.map(p => bpCollapseAssy(groupAssyRows(p.rows), p.id, rowMode));
+  const secCaA = subP.map(p => bpCollapseAssy(groupAssyRows(p.rows.filter(r => normShift(r.shift) === 'Ca A')), p.id, rowMode));
+  const secCaC = subP.map(p => bpCollapseAssy(groupAssyRows(p.rows.filter(r => normShift(r.shift) === 'Ca C')), p.id, rowMode));
+  const sCls = (p, si) => (si === 0 || p.isGroupStart) ? 'grp-sep' : 'sub-sep';
+  const cells = (it, isTot, t, sepCls) => isTot
+    ? `<td class="${sepCls}" style="font-weight:800">TOTAL</td><td></td><td class="num">${fmtNum(t.totalWt,2)}</td><td class="num">${fmtNum(t.totalProd)}</td><td class="num ${uphClass(t.totalUph)}">${fmtNum(t.totalUph)}</td><td class="${stClass(t.stAll.val)}">${fmtPct(t.stAll.val)}</td>`
+    : (!it ? `<td class="${sepCls}"></td><td></td><td></td><td></td><td></td><td></td>`
+      : `<td class="${sepCls} model-cell">${esc(it.model)}</td><td class="assy-line-cell${it.isCollapsed?' line-cnt-tag':''}"${it.lineTitle?` title="${esc(it.lineTitle)}"`:''}>${esc(it.line)}</td><td class="num">${fmtNum(it.wt,2)}</td><td class="num">${fmtNum(it.prod)}</td><td class="num ${uphClass(it.uphAvg)}">${fmtNum(it.uphAvg)}</td><td class="${stClass(it.st)}">${fmtPct(it.st)}</td>`);
+  const rS = (arr, lbl, cls) => {
+    const n = Math.max(...arr.map(x => x.items.length), 1);
+    let out = `<tr class="sec-top total-row"><td rowspan="${n+1}" class="${cls}">${lbl}</td>${arr.map((t,si)=>cells(null,true,t,sCls(subP[si],si))).join('')}</tr>`;
+    for (let i=0;i<n;i++) out += `<tr>${arr.map((t,si)=>cells(t.items[i],false,null,sCls(subP[si],si))).join('')}</tr>`;
+    return out;
+  };
+  const kC = subP.map((p, si) => {
+    const t = secTotal[si];
+    return `<td class="${sCls(p,si)}" colspan="2" style="text-align:right">Nor:</td><td class="kpi-pill ${stClass(t.stNormal.val)}">${fmtPct(t.stNormal.val)}</td><td style="text-align:right">B3:</td><td class="kpi-pill ${stClass(t.stB3.val)}" colspan="2">${fmtPct(t.stB3.val)}</td>`;
+  }).join('');
+  const pH = subP.map((p, si) => `<th class="${sCls(p,si)} ph-${p.id}" colspan="6">${p.title}</th>`).join('');
+  const cH = subP.map((p, si) => `<th class="${sCls(p,si)}">Model</th><th>Line</th><th>WT</th><th>SL</th><th>UPH</th><th>ST%</th>`).join('');
+  const secMap = {
+    total: () => rS(secTotal,'TOTAL<br>TRONG<br>NGÀY','sec-label-total'),
+    caA: () => rS(secCaA,'Ca A','sec-label-caa'),
+    caC: () => rS(secCaC,'Ca C','sec-label-cac'),
+  };
+  const cCls = rowMode === 'full' ? '' : ' is-compact';
+  const html = `<table class="rpt-table multi-pairs${cCls}"><thead>
+    <tr class="rpt-kpi-strip"><td style="background:#f8fafc"></td>${kC}</tr>
+    <tr class="rpt-hdr-period"><th>Năm ${yr}</th>${pH}</tr>
+    <tr class="rpt-hdr-cols"><th>Ca</th>${cH}</tr>
+  </thead><tbody>${onlySecs.map(k => secMap[k]()).join('')}</tbody></table>`;
+  const rowCnt = 3 + onlySecs.reduce((sum, k) => {
+    const arr = k==='total' ? secTotal : (k==='caA' ? secCaA : secCaC);
+    return sum + 1 + Math.max(...arr.map(x => x.items.length), 1);
+  }, 0);
+  return { html, rowCnt };
+}
+
+function bpBuildCmpTable(periods, subsetIdxs, onlySecs, rowMode, sortMode) {
+  const subP = subsetIdxs.map(i => periods[i]);
+  const sCls = (p, si) => (si === 0 || p.isGroupStart) ? 'grp-sep' : 'sub-sep';
+  const hdr = ['Model','Line','WT','SL','UPH','ST%'];
+  const getItems = (p, sh) => bpCollapseCmp(bpGroupCmp(sh ? p.rows.filter(r => normShift(r.shift) === sh) : p.rows, sortMode), p.id, rowMode, sortMode);
+  const rSC = (lbl, cls, sh) => {
+    const perItems = subP.map(p => getItems(p, sh));
+    const nR = Math.max(...perItems.map(arr => arr.length), 1);
+    let out = '';
+    for (let i=0;i<nR;i++) {
+      out += `<tr class="${i===0?'sec-top':''}">`;
+      if (i===0) out += `<td rowspan="${nR+3}" class="${cls}">${lbl}</td>`;
+      perItems.forEach((arr, si) => {
+        const v = arr[i];
+        const sc = sCls(subP[si], si);
+        const prevV = i > 0 ? arr[i-1] : null;
+        const isSplit = !!(v && prevV && (sortMode==='group' ? prevV.group !== v.group : canonModelKey(prevV.model) !== canonModelKey(v.model)));
+        const sp = isSplit ? ' cmp-grp-split' : '';
+        if (!v) out += `<td class="${sc}"></td><td></td><td></td><td></td><td></td><td></td>`;
+        else {
+          const isAssy = String(v.group||'').toUpperCase()==='ASSY';
+          const gCls = isAssy ? 'cmp-line-assy' : 'cmp-line-auto';
+          const bCls = isAssy ? 'grp-assy' : 'grp-auto';
+          out += `<td class="${sc}${sp} model-cell">${esc(v.model)}</td><td class="${gCls}${sp}${v.isCollapsed?' line-cnt-tag':''}"${v.lineTitle?` title="${esc(v.lineTitle)}"`:''}>${esc(v.line)}<span class="grp-tag ${bCls}">${esc(v.group)}</span></td><td class="num${sp}">${fmtNum(v.wt,2)}</td><td class="num${sp}">${fmtNum(v.prod)}</td><td class="num${sp}">${fmtNum(v.uph)}</td><td class="${stClass(v.st)}${sp}">${fmtPct(v.st)}</td>`;
+        }
+      });
+      out += '</tr>';
+    }
+    ['ASSY','AUTO'].forEach((g, gi) => {
+      out += `<tr class="sum-row"${gi===0?' style="border-top:1.5px solid #334155"':''}>`;
+      subP.forEach((p, si) => {
+        const pr = sh ? p.rows.filter(r => normShift(r.shift) === sh) : p.rows;
+        const v = bpCalcGrp(pr, g);
+        out += `<td class="${sCls(p,si)}" colspan="5" style="text-align:right">ST ${g} %</td><td class="num ${stClass(v)}">${v!==null?fmtPct(v,2):''}</td>`;
+      });
+      out += '</tr>';
+    });
+    out += '<tr>';
+    subP.forEach((p, si) => {
+      const pr = sh ? p.rows.filter(r => normShift(r.shift) === sh) : p.rows;
+      const a = bpCalcGrp(pr,'ASSY'), u = bpCalcGrp(pr,'AUTO');
+      const g = (a!==null && u!==null) ? (u-a)*100 : null;
+      out += `<td class="${sCls(p,si)}" colspan="5" style="text-align:right;font-weight:800">GAP (đ%)</td><td class="num ${g===null?'':(g>=0?'gap-pos':'gap-neg')}">${fmtGap(g)}</td>`;
+    });
+    return { html: out + '</tr>', rows: nR + 3 };
+  };
+  const secDefs = { total: ['Tổng','sec-label-total',''], caA: ['Ca A','sec-label-caa','Ca A'], caC: ['Ca C','sec-label-cac','Ca C'] };
+  let bodyHtml = '', rowCnt = 3;
+  onlySecs.forEach(k => {
+    const res = rSC(secDefs[k][0], secDefs[k][1], secDefs[k][2]);
+    bodyHtml += res.html; rowCnt += res.rows;
+  });
+  const pH = subP.map((p, si) => `<th class="${sCls(p,si)} ph-${p.id}" colspan="6">${p.title}</th>`).join('');
+  const cH = subP.map((p, si) => hdr.map((hh, i) => `<th class="${i===0?sCls(p,si):''}">${hh}</th>`).join('')).join('');
+  const kC = subP.map((p, si) => {
+    const a = bpCalcGrp(p.rows,'ASSY'), u = bpCalcGrp(p.rows,'AUTO');
+    return `<td class="${sCls(p,si)}" colspan="2" style="text-align:right">ASSY:</td><td class="kpi-pill ${stClass(a)}">${a!==null?fmtPct(a,2):'—'}</td><td style="text-align:right">AUTO:</td><td class="kpi-pill ${stClass(u)}" colspan="2">${u!==null?fmtPct(u,2):'—'}</td>`;
+  }).join('');
+  const cCls = rowMode === 'full' ? '' : ' is-compact';
+  const html = `<table class="rpt-table cmp-compact multi-pairs${cCls}"><thead>
+    <tr class="rpt-kpi-strip"><td style="background:#f8fafc"></td>${kC}</tr>
+    <tr class="rpt-hdr-period"><th></th>${pH}</tr>
+    <tr class="rpt-hdr-cols"><th>Ca</th>${cH}</tr>
+  </thead><tbody>${bodyHtml}</tbody></table>`;
+  return { html, rowCnt };
+}
+
+function bpBuildDayChartHtml(pDC, selDate, sortMode) {
+  const dayData = bpGroupCmp(pDC.rows, sortMode).map(k => ({
+    model: k.model, line: k.line, group: k.group, st: k.st || 0
+  })).filter(x => x.st > 0);
+  if (!dayData.length) {
+    return `<div class="bp-chart-box"><div class="bp-chart-title">Biểu đồ ST % ngày ${esc(fmtDateVN(selDate))}</div><div style="padding:36px;text-align:center;color:#64748b;font-weight:600">Chưa có dữ liệu so sánh ASSY / AUTO cho ngày ${esc(fmtDateVN(selDate))}.</div></div>`;
+  }
+  const n = dayData.length;
+  const barW = n <= 8 ? 66 : (n <= 12 ? 60 : 54);
+  const gap = n <= 8 ? 30 : (n <= 12 ? 26 : 26);
+  const padL = 48, padB = 66, padT = 28, ch = 235;
+  const cw = Math.max(820, padL + n * (barW + gap) + 36);
+  const maxV = Math.max(0.8, ...dayData.map(x => x.st)) * 1.16;
+  const yOf = v => padT + ch - (v / maxV) * ch;
+  let svg = `<svg width="${cw}" height="${ch+padT+padB}" viewBox="0 0 ${cw} ${ch+padT+padB}" xmlns="http://www.w3.org/2000/svg" style="font-family:Segoe UI,Inter,Arial,sans-serif">`;
+  [0,0.2,0.4,0.6,0.8,1].filter(t => t <= maxV).forEach(t => {
+    const y = yOf(t);
+    svg += `<line x1="${padL}" y1="${y}" x2="${cw-14}" y2="${y}" stroke="${t===0.6?'#16a34a':'#e2e8f0'}" stroke-dasharray="${t===0.6?'6,4':''}" stroke-width="${t===0.6?1.8:1}"/><text x="${padL-7}" y="${y+4}" text-anchor="end" font-size="11" fill="${t===0.6?'#15803d':'#64748b'}" font-weight="${t===0.6?800:500}">${Math.round(t*100)}%</text>`;
+  });
+  dayData.forEach((d, i) => {
+    const x = padL + i * (barW + gap) + 12, y = yOf(d.st), bh = padT + ch - y;
+    const isAssy = d.group === 'ASSY';
+    svg += `<rect x="${x}" y="${y}" width="${barW}" height="${bh}" rx="4" fill="${isAssy?'#2563eb':'#ea580c'}"/>`
+      + `<text x="${x+barW/2}" y="${y-7}" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">${(d.st*100).toFixed(1)}%</text>`
+      + `<text x="${x+barW/2}" y="${padT+ch+17}" text-anchor="middle" font-size="${n>10?9.2:10}" font-weight="700" fill="#0f172a">${esc(d.model)}</text>`
+      + `<text x="${x+barW/2}" y="${padT+ch+31}" text-anchor="middle" font-size="9" font-weight="500" fill="#334155">${esc(d.line)}</text>`
+      + `<text x="${x+barW/2}" y="${padT+ch+45}" text-anchor="middle" font-size="8.8" font-weight="800" fill="${isAssy?'#1d4ed8':'#c2410c'}">${esc(d.group)}</text>`;
+  });
+  svg += '</svg>';
+  const passCnt = dayData.filter(x => x.st >= 0.6).length;
+  const assyArr = dayData.filter(x => x.group === 'ASSY');
+  const autoArr = dayData.filter(x => x.group === 'AUTO');
+  const dA = bpCalcGrp(pDC.rows, 'ASSY'), dU = bpCalcGrp(pDC.rows, 'AUTO');
+  const g = (dA !== null && dU !== null) ? (dU - dA) * 100 : null;
+  return `<div class="bp-chart-box">
+    <div class="bp-chart-title">So sánh ST% theo từng Line ngày ${esc(fmtDateVN(selDate))} (${sortMode==='model'?'Theo Model':'ASSY → AUTO'})</div>
+    <div class="bp-chart-legend">
+      <span><i class="bp-lg-dot" style="background:#2563eb"></i>Line ASSY (${assyArr.length} line)</span>
+      <span><i class="bp-lg-dot" style="background:#ea580c"></i>Line AUTO (${autoArr.length} line)</span>
+      <span><i class="bp-lg-line"></i>Mục tiêu ST 60%</span>
+    </div>
+    <div class="bp-chart-svg">${svg}</div>
+    <div class="bp-chart-summary">
+      <span>Đạt ≥60%: <b style="color:${passCnt===n?'#15803d':'#b45309'}">${passCnt}/${n} line</b></span>
+      <span>ST ASSY TB: <b>${dA!==null?fmtPct(dA,2):'—'}</b></span>
+      <span>ST AUTO TB: <b>${dU!==null?fmtPct(dU,2):'—'}</b></span>
+      <span>GAP (AUTO − ASSY): <b style="color:${g===null?'#475569':(g>=0?'#15803d':'#b91c1c')}">${g!==null?fmtGap(g)+' đ%':'—'}</b></span>
+    </div>
+  </div>`;
+}
+
+function bpBuildLeaderSummaryPageData(selDate, showKpi) {
+  const mk = monthKey(selDate);
+  const mRaw = (leaderState?.leaderKpi || []).filter(r => monthKey(r.date) === mk);
+  if (!mRaw.length) {
+    return {
+      title: `TỔNG HỢP KẾT QUẢ KPI LEADER THÁNG ${parseInt((mk||'0000-01').split('-')[1],10)}/${(mk||'').split('-')[0]} (IST-PRO-012)`,
+      kpiHtml: '',
+      bodyHtml: `<div style="padding:36px;text-align:center;color:#64748b;border:1px dashed #cbd5e1;font-weight:600">Chưa có dữ liệu Đánh giá Leader cho tháng ${esc(mk)}.</div>`,
+    };
+  }
+  const ev = evalLeaderRows(mRaw);
+  const weeks = [...new Set(ev.map(r => fmtWeek(r.date)).filter(Boolean))].sort((a,b) => parseInt(a.slice(1)) - parseInt(b.slice(1)));
+  const latestWk = fmtWeek(selDate) || weeks[weeks.length - 1] || '';
+  const leaderMap = new Map();
+  for (const r of ev) {
+    const k = r.leader.toLowerCase();
+    if (!leaderMap.has(k)) leaderMap.set(k, { leader: r.leader, empId: r.empId, shiftCnt: { 'Ca A':0, 'Ca C':0 }, rows: [] });
+    const o = leaderMap.get(k);
+    if (r.shift === 'Ca A' || r.shift === 'Ca C') o.shiftCnt[r.shift]++;
+    o.rows.push(r);
+  }
+  const avg = (arr, fn) => {
+    const vs = arr.map(fn).filter(v => v !== null && Number.isFinite(v));
+    return vs.length ? vs.reduce((a,b)=>a+b,0) / vs.length : null;
+  };
+  const shifts = { 'Ca A': [], 'Ca C': [] };
+  let monthAllow = 0, weekAllow = 0, dayAllow = 0, kpiPass = 0, totalDay = 0, singleB3 = ev.filter(r => r.singleB3).length;
+  for (const o of leaderMap.values()) {
+    const sh = o.shiftCnt['Ca C'] > o.shiftCnt['Ca A'] ? 'Ca C' : 'Ca A';
+    const paid = o.rows.filter(r => r.allow > 0);
+    const mAllow = o.rows.reduce((s,r)=>s+r.allow,0);
+    const wkStats = {};
+    weeks.forEach(w => {
+      const wr = o.rows.filter(r => fmtWeek(r.date) === w);
+      const wp = wr.filter(r => r.allow > 0);
+      wkStats[w] = { hs: avg(wp, x=>x.hs), oqc: avg(wp, x=>x.oqc), allow: wr.reduce((s,r)=>s+r.allow,0) };
+    });
+    const dRows = o.rows.filter(r => r.date === selDate);
+    const dHs = avg(dRows, x=>x.hs), dOqc = avg(dRows, x=>x.oqc), dKpi = dRows.length ? avg(dRows, x=>x.kpi) : null;
+    const dAllow = dRows.reduce((s,r)=>s+r.allow,0), dSingleB3 = dRows.some(r => r.singleB3);
+    const dStatus = !dRows.length ? 'Không chạy' : (dSingleB3 ? '1 B3 (0đ)' : (dKpi >= 1 ? 'Đạt' : (dKpi >= 0.8 ? 'Cần cải thiện' : 'Không Đạt')));
+    monthAllow += mAllow; weekAllow += (wkStats[latestWk]?.allow || 0); dayAllow += dAllow;
+    if (dRows.length) { totalDay++; if (dKpi >= 1) kpiPass++; }
+    shifts[sh].push({ leader: o.leader, empId: o.empId, count: o.rows.length, mHs: avg(paid, x=>x.hs), mOqc: avg(paid, x=>x.oqc), mAllow, wkStats, dHas: dRows.length > 0, dHs, dOqc, dKpi, dStatus, dAllow, dSingleB3 });
+  }
+  ['Ca A', 'Ca C'].forEach(sh => shifts[sh].sort((a,b) => b.mAllow - a.mAllow || a.leader.localeCompare(b.leader)));
+  const [yr, mo] = mk.split('-');
+  const kpiHtml = showKpi ? `<div class="bp-kpis bp-kpis-4">
+    <div class="bp-kpi k-green"><div class="bp-kpi-lbl">Tổng trợ cấp Tháng ${parseInt(mo,10)}</div><div class="bp-kpi-val">${fmtVnd(monthAllow)} <small>đ</small></div><div class="bp-kpi-sub">${shifts['Ca A'].length + shifts['Ca C'].length} Leader chạy trong tháng</div></div>
+    <div class="bp-kpi"><div class="bp-kpi-lbl">Trợ cấp tuần ${esc(latestWk)}</div><div class="bp-kpi-val">${fmtVnd(weekAllow)} <small>đ</small></div><div class="bp-kpi-sub">Theo tuần của ngày ${esc(fmtDateVN(selDate))}</div></div>
+    <div class="bp-kpi ${kpiPass===totalDay && totalDay>0?'k-green':''}"><div class="bp-kpi-lbl">Trợ cấp ngày ${esc(fmtDateVN(selDate))}</div><div class="bp-kpi-val">${fmtVnd(dayAllow)} <small>đ</small></div><div class="bp-kpi-sub">${kpiPass}/${totalDay} Leader đạt KPI ≥100%</div></div>
+    <div class="bp-kpi ${singleB3>0?'k-orange':'k-green'}"><div class="bp-kpi-lbl">Chặn 1 line Block 3</div><div class="bp-kpi-val">${singleB3} <small>lượt</small></div><div class="bp-kpi-sub">Tự đưa KPI &amp; trợ cấp = 0đ</div></div>
+  </div>` : '';
+  const wHdr = weeks.map(w => `<th colspan="3" class="grp-sep ph-${w===latestWk?'w_curr':'w_prev'}">${w}</th>`).join('');
+  const wSub = weeks.map(() => `<th class="grp-sep">HS%</th><th>OQC%</th><th>TC tuần</th>`).join('');
+  const renderRows = (shLabel, shCls, list) => {
+    if (!list.length) return '';
+    let totM = 0, totD = 0; const totW = {}; weeks.forEach(w => totW[w] = 0);
+    let h = list.map((o, i) => {
+      totM += o.mAllow; totD += o.dAllow; weeks.forEach(w => totW[w] += o.wkStats[w].allow);
+      const wCells = weeks.map(w => {
+        const ws = o.wkStats[w];
+        return `<td class="grp-sep ${stClass(ws.hs)}">${ws.hs!==null?fmtPct(ws.hs,1):''}</td><td class="${oqcClass(ws.oqc)}">${ws.oqc!==null?fmtPct(ws.oqc,1):''}</td><td class="ld-money">${ws.allow?fmtVnd(ws.allow):''}</td>`;
+      }).join('');
+      const stClsD = o.dSingleB3 ? 'st-orange' : (o.dStatus==='Đạt'?'st-green':(o.dStatus==='Cần cải thiện'?'st-orange':(o.dStatus==='Không Đạt'?'st-red':'')));
+      return `<tr class="${i===0?'sec-top':''}">
+        ${i===0?`<td rowspan="${list.length+1}" class="${shCls}">${shLabel}</td>`:''}
+        <td>${i+1}</td><td style="text-align:left;font-weight:700;white-space:nowrap">${esc(o.leader)}</td><td>${esc(o.empId||'—')}</td>
+        <td class="grp-sep">${o.count}</td><td class="${stClass(o.mHs)}">${o.mHs!==null?fmtPct(o.mHs,1):'—'}</td><td class="${oqcClass(o.mOqc)}">${o.mOqc!==null?fmtPct(o.mOqc,1):'—'}</td><td class="ld-money">${fmtVnd(o.mAllow)}</td>
+        ${wCells}
+        <td class="grp-sep ${stClass(o.dHs)}">${o.dHs!==null?fmtPct(o.dHs,1):''}</td><td class="${oqcClass(o.dOqc)}">${o.dOqc!==null?fmtPct(o.dOqc,1):''}</td><td class="${o.dHas?kpiClass(o.dKpi):''}">${o.dHas?fmtPct(o.dKpi,0):''}</td><td class="${stClsD}" style="white-space:nowrap">${o.dStatus}</td><td class="ld-money">${o.dAllow?fmtVnd(o.dAllow):''}</td>
+      </tr>`;
+    }).join('');
+    const wTotCells = weeks.map(w => `<td class="grp-sep" colspan="2"></td><td class="ld-money">${fmtVnd(totW[w])}</td>`).join('');
+    return h + `<tr class="total-row"><td colspan="3" style="text-align:right">TỔNG ${shLabel} (${list.length} LD)</td><td class="grp-sep" colspan="3"></td><td class="ld-money">${fmtVnd(totM)}</td>${wTotCells}<td class="grp-sep" colspan="4"></td><td class="ld-money">${fmtVnd(totD)}</td></tr>`;
+  };
+  const grandW = weeks.map(w => {
+    const s = [...shifts['Ca A'], ...shifts['Ca C']].reduce((a,o) => a + o.wkStats[w].allow, 0);
+    return `<td class="grp-sep" colspan="2"></td><td class="ld-money">${fmtVnd(s)}</td>`;
+  }).join('');
+  const bodyHtml = `<table class="rpt-table ld-table">
+    <thead>
+      <tr class="rpt-hdr-period"><th rowspan="2">Ca</th><th rowspan="2">STT</th><th rowspan="2">Tên Leader</th><th rowspan="2">Mã NV</th><th colspan="4" class="grp-sep ph-m_curr">M${parseInt(mo,10)}</th>${wHdr}<th colspan="5" class="grp-sep ph-d_curr">${fmtDateVN(selDate)}</th></tr>
+      <tr class="rpt-hdr-cols"><th class="grp-sep">Lượt</th><th>HS%</th><th>OQC%</th><th>TC tháng</th>${wSub}<th class="grp-sep">HS%</th><th>OQC%</th><th>KPI%</th><th>Kết luận</th><th>Trợ cấp</th></tr>
+    </thead>
+    <tbody>
+      ${renderRows('Ca A', 'sec-label-caa', shifts['Ca A'])}
+      ${renderRows('Ca C', 'sec-label-cac', shifts['Ca C'])}
+      <tr class="total-row" style="background:#d9f2d0 !important;border-top:2px solid #0f172a"><td colspan="4" style="text-align:right;font-weight:800">TỔNG CỘNG (A + C)</td><td class="grp-sep" colspan="3"></td><td class="ld-money">${fmtVnd(monthAllow)}</td>${grandW}<td class="grp-sep" colspan="4"></td><td class="ld-money">${fmtVnd(dayAllow)}</td></tr>
+    </tbody>
+  </table>`;
+  return {
+    title: `TỔNG HỢP KẾT QUẢ KPI LEADER THÁNG ${parseInt(mo,10)}/${yr} (IST-PRO-012)`,
+    kpiHtml, bodyHtml,
+  };
+}
+
+function buildBossPrintPages() {
+  const selDate = document.getElementById('bpDateSelect')?.value || '';
+  if (!selDate) return [];
+  const rowMode = document.getElementById('bpRowMode')?.value || 'model_mw';
+  const sortMode = document.getElementById('bpSortMode')?.value || 'group';
+  const showKpi = !!document.getElementById('bp_show_kpi')?.checked;
+  const showSign = !!document.getElementById('bp_show_sign')?.checked;
+  const want = id => !!document.getElementById(id)?.checked;
+  const sigs = getCurrentSigners();
+  const printedAt = fmtNowVN();
+  const yr = fmtYear(selDate);
+  const sortLbl = sortMode === 'model' ? 'Theo Model' : 'ASSY → AUTO';
+  const pages = [];
+  const rank = c => c==='bp-xs'?3:(c==='bp-sm'?2:(c==='bp-md'?1:0));
+  const tierOf = r => ['bp-lg','bp-md','bp-sm','bp-xs'][r];
+
+  // 1. ASSY pages (uniform density tier across selected ASSY pages)
+  const aPeriods = (want('bp_assy_day') || want('bp_assy_mw')) ? buildDynamicPeriods(state.assy, selDate, 'AUTO', '') : [];
+  const aKpi = showKpi && aPeriods.length ? bpAssyKpiCards(aPeriods, selDate) : '';
+  const aDrafts = [];
+  if (want('bp_assy_day')) {
+    const idxs = aPeriods.map((_, i) => i).filter(i => aPeriods[i].id.startsWith('d_'));
+    if (idxs.length) {
+      const tb = bpBuildAssyTable(aPeriods, idxs, yr, ['total','caA','caC'], rowMode);
+      aDrafts.push({ label: 'ASSY — Ngày', sub: 'CHI TIẾT NGÀY', html: tb.html, tier: bpTierCls(tb.rowCnt, showKpi, showSign) });
+    }
+  }
+  if (want('bp_assy_mw')) {
+    const idxs = aPeriods.map((_, i) => i).filter(i => aPeriods[i].id.startsWith('m_') || aPeriods[i].id.startsWith('w_'));
+    if (idxs.length) {
+      const fullTb = bpBuildAssyTable(aPeriods, idxs, yr, ['total','caA','caC'], rowMode);
+      if (fullTb.rowCnt <= 36) {
+        aDrafts.push({ label: 'ASSY — Tháng & Tuần', sub: 'TỔNG HỢP THÁNG & TUẦN', html: fullTb.html, tier: bpTierCls(fullTb.rowCnt, showKpi, showSign) });
+      } else {
+        [['total','THÁNG & TUẦN — TỔNG NGÀY'],['caA','THÁNG & TUẦN — CA A'],['caC','THÁNG & TUẦN — CA C']].forEach(([sk, lbl]) => {
+          const has = idxs.some(i => (sk==='total'?aPeriods[i].rows:aPeriods[i].rows.filter(r=>normShift(r.shift)===(sk==='caA'?'Ca A':'Ca C'))).length > 0);
+          if (has) {
+            const tb = bpBuildAssyTable(aPeriods, idxs, yr, [sk], rowMode);
+            aDrafts.push({ label: 'ASSY — ' + lbl, sub: lbl, html: tb.html, tier: bpTierCls(tb.rowCnt, showKpi, showSign) });
+          }
+        });
+      }
+    }
+  }
+  const uniA = aDrafts.length ? tierOf(Math.max(...aDrafts.map(d => rank(d.tier)))) : 'bp-lg';
+  aDrafts.forEach(d => pages.push({
+    kind: 'assy', label: d.label,
+    render: (pi, tot) => bpWrapPage({
+      title: 'BÁO CÁO SẢN LƯỢNG OUTPUT CHUYỀN LẮP RÁP (ASSY)',
+      sub: `Dữ liệu đến ${fmtDateVN(selDate)} · ${d.sub}`,
+      selDate, pageIdx: pi, totalPgs: tot, tierCls: uniA,
+      kpiHtml: aKpi, bodyHtml: d.html, sigs, showSign, printedAt
+    })
+  }));
+
+  // 2. Compare ASSY / AUTO pages (uniform density tier)
+  const cPeriods = (want('bp_cmp_day') || want('bp_cmp_mw') || want('bp_cmp_chart')) ? buildDynamicPeriods(state.stAuto, selDate, 'AUTO', '') : [];
+  const cKpi = showKpi && cPeriods.length ? bpCmpKpiCards(cPeriods, selDate) : '';
+  const cDrafts = [];
+  if (want('bp_cmp_day')) {
+    const idxs = cPeriods.map((_, i) => i).filter(i => cPeriods[i].id.startsWith('d_'));
+    if (idxs.length) {
+      const secs = ['total','caA','caC'].filter(sk => sk === 'total' || idxs.some(i => cPeriods[i].rows.some(r => normShift(r.shift) === (sk==='caA'?'Ca A':'Ca C'))));
+      const fullTb = bpBuildCmpTable(cPeriods, idxs, secs, rowMode, sortMode);
+      if (fullTb.rowCnt <= 38) {
+        cDrafts.push({ label: 'So Sánh — Ngày', sub: `CHI TIẾT NGÀY (${sortLbl})`, html: fullTb.html, tier: bpTierCls(fullTb.rowCnt, showKpi, showSign) });
+      } else {
+        secs.forEach(sk => {
+          const tb = bpBuildCmpTable(cPeriods, idxs, [sk], rowMode, sortMode);
+          const lbl = sk==='total'?'TỔNG':(sk==='caA'?'CA A':'CA C');
+          cDrafts.push({ label: 'So Sánh — Ngày ' + lbl, sub: `CHI TIẾT NGÀY — ${lbl} (${sortLbl})`, html: tb.html, tier: bpTierCls(tb.rowCnt, showKpi, showSign) });
+        });
+      }
+    }
+  }
+  if (want('bp_cmp_mw')) {
+    const idxs = cPeriods.map((_, i) => i).filter(i => cPeriods[i].id.startsWith('m_') || cPeriods[i].id.startsWith('w_'));
+    if (idxs.length) {
+      const secs = ['total','caA','caC'].filter(sk => sk === 'total' || idxs.some(i => bpCollapseCmp(bpGroupCmp(cPeriods[i].rows.filter(r => normShift(r.shift) === (sk==='caA'?'Ca A':'Ca C')), sortMode), cPeriods[i].id, rowMode, sortMode).length > 0));
+      const fullTb = bpBuildCmpTable(cPeriods, idxs, secs, rowMode, sortMode);
+      if (fullTb.rowCnt <= 38) {
+        cDrafts.push({ label: 'So Sánh — Tháng & Tuần', sub: `TỔNG HỢP THÁNG & TUẦN (${sortLbl})`, html: fullTb.html, tier: bpTierCls(fullTb.rowCnt, showKpi, showSign) });
+      } else {
+        secs.forEach(sk => {
+          const tb = bpBuildCmpTable(cPeriods, idxs, [sk], rowMode, sortMode);
+          const lbl = sk==='total'?'TỔNG':(sk==='caA'?'CA A':'CA C');
+          cDrafts.push({ label: 'So Sánh — T/W ' + lbl, sub: `THÁNG & TUẦN — ${lbl} (${sortLbl})`, html: tb.html, tier: bpTierCls(tb.rowCnt, showKpi, showSign) });
+        });
+      }
+    }
+  }
+  const uniC = cDrafts.length ? tierOf(Math.max(...cDrafts.map(d => rank(d.tier)))) : 'bp-lg';
+  cDrafts.forEach(d => pages.push({
+    kind: 'compare', label: d.label,
+    render: (pi, tot) => bpWrapPage({
+      title: 'BÁO CÁO SO SÁNH SẢN LƯỢNG LINE ASSY & LINE AUTO',
+      sub: `Dữ liệu đến ${fmtDateVN(selDate)} · ${d.sub}`,
+      selDate, pageIdx: pi, totalPgs: tot, tierCls: uniC,
+      kpiHtml: cKpi, bodyHtml: d.html, sigs, showSign, printedAt
+    })
+  }));
+
+  // 3. Compare ST% chart page
+  if (want('bp_cmp_chart')) {
+    const pDC = cPeriods.find(p => p.id === 'd_curr');
+    if (pDC) {
+      const chHtml = bpBuildDayChartHtml(pDC, selDate, sortMode);
+      pages.push({
+        kind: 'chart', label: 'Biểu đồ ST% ngày',
+        render: (pi, tot) => bpWrapPage({
+          title: 'BIỂU ĐỒ HIỆU SUẤT ST% — SO SÁNH ASSY & AUTO',
+          sub: `Chi tiết từng Line ngày ${fmtDateVN(selDate)} · Đường xanh lá = Mục tiêu 60%`,
+          selDate, pageIdx: pi, totalPgs: tot, tierCls: 'bp-lg',
+          kpiHtml: cKpi, bodyHtml: chHtml, sigs, showSign, printedAt
+        })
+      });
+    }
+  }
+
+  // 4. Leader KPI Summary
+  if (want('bp_ld_sum')) {
+    const ld = bpBuildLeaderSummaryPageData(selDate, showKpi);
+    pages.push({
+      kind: 'leader_sum', label: 'Leader — Tổng hợp KPI',
+      render: (pi, tot) => bpWrapPage({
+        title: ld.title,
+        sub: `Đánh giá theo quy tắc IST-PRO-012 · Dữ liệu đến ${fmtDateVN(selDate)}`,
+        selDate, pageIdx: pi, totalPgs: tot, tierCls: 'bp-md',
+        kpiHtml: ld.kpiHtml, bodyHtml: ld.bodyHtml, sigs, showSign, printedAt
+      })
+    });
+  }
+
+  // 5. Leader Form IN Ca A & Ca C
+  const logoNow = bpLogoUrl();
+  if (want('bp_ld_a')) {
+    pages.push({
+      kind: 'leader_a', label: 'Leader — Form IN Ca A',
+      render: (pi, tot) => {
+        const slip = buildOneShiftSlipHtml(selDate, 'Ca A', sigs, printedAt).replace(/<img src="[^"]*"/, () => `<img src="${logoNow}"`);
+        return `<div class="bp-page bp-slip-wrap">${slip}</div>`;
+      }
+    });
+  }
+  if (want('bp_ld_c')) {
+    pages.push({
+      kind: 'leader_c', label: 'Leader — Form IN Ca C',
+      render: (pi, tot) => {
+        const slip = buildOneShiftSlipHtml(selDate, 'Ca C', sigs, printedAt).replace(/<img src="[^"]*"/, () => `<img src="${logoNow}"`);
+        return `<div class="bp-page bp-slip-wrap">${slip}</div>`;
+      }
+    });
+  }
+  return pages;
+}
+
+function renderBossPrintPreview() {
+  const wrap = document.getElementById('bpPreviewWrap');
+  const pill = document.getElementById('bpCountPill');
+  const btn = document.getElementById('btnBpPrintNow');
+  const root = document.getElementById('bossPrintRoot');
+  if (!wrap) return;
+  if (_bpLeaderLoading) {
+    wrap.innerHTML = '<div class="bp-empty">⏳ Đang tải dữ liệu Đánh giá Leader (KPI &amp; Form IN)...</div>';
+    if (pill) { pill.textContent = 'Đang tải Leader...'; pill.classList.add('warn'); }
+    if (btn) btn.disabled = true;
+    return;
+  }
+  const pages = buildBossPrintPages();
+  const tot = pages.length;
+  if (pill) {
+    pill.textContent = tot ? `Sẵn sàng in: ${tot} trang A4 ngang` : 'Chưa chọn trang nào';
+    pill.classList.toggle('warn', tot === 0);
+  }
+  if (btn) {
+    btn.disabled = tot === 0;
+    btn.textContent = tot ? `🖨 In / Lưu PDF ngay (${tot} trang)` : 'Chọn ít nhất 1 trang';
+  }
+  if (!tot) {
+    wrap.innerHTML = '<div class="bp-empty">Hãy tích chọn ít nhất 1 báo cáo (hoặc bấm bộ mẫu nhanh ở trên) để xem trước bản in.</div>';
+    if (root) root.innerHTML = '';
+    return;
+  }
+  const rendered = pages.map((p, i) => ({ label: p.label, html: p.render(i + 1, tot) }));
+  wrap.innerHTML = rendered.map((p, i) => `
+    <div class="bp-paper-wrap">
+      <div class="bp-paper-tag"><span>Trang ${i+1}/${tot} — ${esc(p.label)}</span><span>A4 ngang (297 × 210 mm)</span></div>
+      <div class="bp-paper-frame">${p.html}</div>
+    </div>`).join('');
+  if (root) root.innerHTML = rendered.map(p => p.html).join('');
+}
+
+function executeBossPrint() {
+  renderBossPrintPreview();
+  const root = document.getElementById('bossPrintRoot');
+  if (!root || !root.innerHTML.trim()) return;
+  document.body.classList.remove('print-split', 'printing-compare', 'printing-leader-form', 'printing-leader-slip');
+  document.body.classList.add('printing-boss');
+  setTimeout(() => {
+    try { window.print(); } finally {
+      setTimeout(() => document.body.classList.remove('printing-boss'), 500);
+    }
+  }, 80);
+}
+
 document.addEventListener('DOMContentLoaded', () => { syncPrintModeSelects(); syncRowModeSelects(); });
 
 // Leader Paste Modal
